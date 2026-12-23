@@ -4,20 +4,20 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rad=a=>a*Math.PI/180;
 const mk=(t,label,detail,formula)=>({t,label,detail,formula});
 const grp={
- h:['h','初始高度','m',0,40,.1,20],m:['m','物体质量','kg',.01,5,.01,1],g:['g','重力加速度','m/s²',1,15,.1,9.8],
+ h:['h','初始高度','m',0,40,.1,20],m:['m','物体质量','kg',.01,5,.01,1],g:['g','重力加速度','m/s²',10,10,1,10],
  v:['v','初速度','m/s',.1,50,.1,10],angle:['angle','仰角（水平为 0°）','°',-80,80,1,0],
- r:['r','圆周半径','m',.5,3,.1,1.5]
+ r:['r','圆周半径','m',.5,10,.1,1.5]
 };
 const opt=(key,label,items,initial)=>[key,label,'',null,null,null,initial,items];
 const definitions={
  cart:{name:'小车速度—时间实验',category:'力学实验',description:'搭建小车、滑轮与纸带实验，测量瞬时速度、描绘速度—时间图像并求加速度。',params:[opt('device','测量方式',[['tape','打点计时器与纸带'],['gate','光电门与遮光片'],['flash','频闪照相']],'tape'),opt('drive','实验变式',[['pulley','水平轨道 · 槽码牵引'],['incline','下倾斜面 · 重力分力'],['coast','水平轨道 · 匀速/摩擦减速']],'pulley'),['length','轨道有效长度','m',.5,3,.1,2],['m','小车质量','kg',.1,2,.05,.5],['load','悬挂槽码质量','kg',.01,.3,.01,.05],['mu','动摩擦因数','',0,.3,.01,0],['theta','斜面倾角','°',1,30,1,8],['v','初速度','m/s',0,2,.05,0],grp.g,['frequency','打点/频闪频率','Hz',10,100,10,50],['stride','每几个间隔取一个计数点','个',1,10,1,5],['flag','遮光片宽度','mm',2,30,1,10]],formula:'vₙ ≈ (xₙ₊₁ − xₙ₋₁)/(2T)；a = Δv/Δt',assumption:'小车及槽码视为质点，轻绳与轻滑轮；槽码有足够下降距离。动摩擦力恒定；若不能启动则保持静止。纸带点位/光电门时间为理想模拟测量数据，不是实测。',group:'力学实验'},
 
- fall:{name:'自由落体',category:'直线运动',description:'选择等时或等距模式，分别观察自由落体的比例规律。',params:[opt('division','讲解模式',[['time','等时：相等时间的位移比'],['distance','等距：相等位移的时间比']],'time'),['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,['n','等分段数','段',2,8,1,5]],formula:'s = ½gt²；v = gt',assumption:'静止释放，忽略空气阻力；落地结束。',group:'直线运动'},
+ fall:{name:'自由落体',category:'直线运动',description:'选择等时或等距模式，分别观察自由落体的比例规律。',params:[opt('division','讲解模式',[['time','等时：相等时间的位移比'],['distance','等距：相等位移的时间比']],'time'),['h','释放高度','m',1,20000,1,2000],grp.m,grp.g,['timeStep','时间间隔','s',1,60,1,5],['distanceStep','位移间隔','m',1,2000,1,5]],formula:'s = ½gt²；v = gt',assumption:'静止释放，忽略空气阻力；落地结束。',group:'直线运动'},
  upper:{name:'竖直上抛',category:'直线运动',description:'观察上升、最高点、返回原高度和落地时刻。',params:[grp.h,grp.v,grp.m,grp.g],formula:'y = h + v₀t − ½gt²；v = v₀ − gt',assumption:'忽略空气阻力；重力始终竖直向下，最高点速度为零但加速度不为零。',group:'直线运动'},
  bounce:{name:'落地与反弹',category:'直线运动',description:'自定义反弹损失，比较每次反弹的速度、高度、时间和路程。',params:[['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,opt('loss','反弹保留比例依据',[['speed','速度大小'],['energy','动能']],'speed'),['percent','每次保留比例','%',0,100,1,80],['n','观测反弹次数','次',1,10,1,5]],formula:'e = v后/v前；K后/K前 = e²；Hₙ = H₀e²ⁿ',assumption:'地面固定；碰撞视作瞬时，统一恢复系数；碰撞瞬间不绘制有限接触力，停稳后支持力等于重力。',group:'直线运动'},
  projectile:{name:'抛体运动',category:'二维抛体',description:'设置抛射仰角与高度，平抛、斜上抛和斜下抛统一模拟。',params:[grp.h,grp.v,grp.angle,grp.m,grp.g],formula:'x = v₀cosα·t；y = h + v₀sinα·t − ½gt²',assumption:'忽略空气阻力，地面水平；落地结束。',group:'抛体运动'},
  slope:{name:'斜面抛体',category:'二维抛体',description:'计算与斜面的最大垂直距离以及是否垂直打到斜面。',params:[['h','距斜面原点竖直高度','m',0,20,.1,1],grp.v,grp.angle,['beta','斜面角（上坡为正）','°',-55,65,1,-30],grp.m,grp.g],formula:'d = (y − x tanβ)cosβ；v切 = vx cosβ + vy sinβ',assumption:'无限延伸的直斜面，β 为右方斜率角；抛体在斜面上方飞行，首次接触结束。',group:'抛体运动'},
- sport:{name:'三维球类抛体',category:'三维抛体',description:'乒乓球和网球的理想抛物线，观察过网、擦网、落点与目标。',params:[opt('sport','运动项目',[['ping','乒乓球'],['tennis','网球']],'ping'),opt('aim','发球方式',[['target','指定目标落点'],['free','自由调整方向']],'target'),['h','出球高度（相对台面/场地）','m',.05,3,.01,.3],['v','发球速度（自由）','m/s',.1,60,.1,5],['angle','仰角（自由）','°',-60,75,1,12],['azimuth','水平偏角（自由）','°',-60,60,1,0],['targetX','目标纵向位置（对场百分比）','%',0,100,1,75],['targetZ','目标横向位置（半宽百分比）','%',-100,100,1,0],['flight','目标飞行时间','s',.1,4,.01,.65],['g','重力加速度','m/s²',1,15,.1,9.8]],formula:'x = vx·t；z = vz·t；y = h + vy·t − ½gt²',assumption:'三维质点弹道，球半径用于过网判定；不模拟空气阻力、旋转、球拍碰撞或擦网后的反弹。球网高度简化为常量。',group:'抛体运动'},
+ sport:{name:'三维球类抛体',category:'三维抛体',description:'乒乓球和网球的理想抛物线，观察过网、擦网、落点与目标。',params:[opt('sport','运动项目',[['ping','乒乓球'],['tennis','网球']],'ping'),opt('aim','发球方式',[['target','指定目标落点'],['free','自由调整方向']],'target'),['h','出球高度（相对台面/场地）','m',.05,3,.01,.3],['v','发球速度（自由）','m/s',.1,60,.1,5],['angle','仰角（自由）','°',-60,75,1,12],['azimuth','水平偏角（自由）','°',-60,60,1,0],['targetX','目标纵向位置（对场百分比）','%',0,100,1,75],['targetZ','目标横向位置（半宽百分比）','%',-100,100,1,0],['flight','目标飞行时间','s',.1,4,.01,.65],grp.g],formula:'x = vx·t；z = vz·t；y = h + vy·t − ½gt²',assumption:'三维质点弹道，球半径用于过网判定；不模拟空气阻力、旋转、球拍碰撞或擦网后的反弹。球网高度简化为常量。',group:'抛体运动'},
  circle:{name:'竖直圆周运动',category:'曲线运动',description:'比较轻绳、内轨道、轻杆和双侧管套，观察受力反向、松绳与脱轨。',params:[opt('constraint','约束类型',[['string','轻绳'],['track','单侧内轨道'],['rod','轻杆'],['tube','双侧管套']],'string'),grp.r,['v','最低点初速度','m/s',.1,20,.01,10],grp.m,grp.g],formula:'F向心约束 − mg cosθ = mv²/r；v² = v₀² − 2gr(1−cosθ)',assumption:'理想光滑固定约束，θ 从最低点开始。轻绳/内轨只可指向圆心施力；轻杆/双侧管套允许双向径向力；管套外管壁向内推，内管壁向外推。',group:'圆周运动'}
 };
 function defaults(id){return Object.fromEntries(definitions[id].params.map(([k,,,,,,v])=>[k,v]));}
@@ -27,17 +27,24 @@ function freeState(t,p,vx=0,vy0=0,vz=0){
 }
 function rootTime(h,vy,g){return Math.max(0,(vy+Math.sqrt(Math.max(0,vy*vy+2*g*h)))/g);}
 function table(headers,rows,note){return {headers,rows,note};}
-function fall(p){const {h,g}=p,n=Math.round(p.n),equalTime=p.division!=='distance',duration=rootTime(h,0,g),state=t=>freeState(clamp(t,0,duration),p),formula=equalTime?'Δsₙ = ½gΔt²(2n−1)':'Δtₙ = √(2Δs/g)(√n−√(n−1))',note=equalTime?'连续相等时间内位移比为 1:3:5:…；累计位移比为 1:4:9:…。':'连续相等位移的时间比为 1 : (√2−1) : (√3−√2) : …；累计时间比为 1:√2:√3:…。',markers=[mk(0,'释放','从静止释放，只有重力。'+note,formula)];
- const rows=[],divisions=[];
- for(let i=1;i<=n;i++){
-  const ratio=i/n,time=equalTime?duration*ratio:duration*Math.sqrt(ratio),distance=equalTime?h*ratio**2:h*ratio;
-  divisions.push({t:time,y:h-distance});
-  if(equalTime)rows.push([i,(duration/n).toFixed(3),(h*(2*i-1)/n**2).toFixed(3),2*i-1]);
-  else{const d=Math.sqrt(i)-Math.sqrt(i-1);rows.push([i,(h/n).toFixed(3),(duration*d/Math.sqrt(n)).toFixed(3),d.toFixed(4)]);}
-  if(i<n)markers.push(mk(time,(equalTime?'等时':'等距')+'第 '+i+' 段末',note,formula));
+function fall(p){
+ const {h,g}=p,equalTime=p.division!=='distance',duration=rootTime(h,0,g),state=t=>freeState(clamp(t,0,duration),p);
+ const interval=equalTime?p.timeStep:p.distanceStep,extent=equalTime?duration:h;
+ const formula=equalTime?'Δsₙ = ½gΔt²(2n−1)':'Δtₙ = √(2Δs/g)(√n−√(n−1))',
+ note=equalTime?'连续完整等时段的位移比为 1:3:5:…；累计位移比为 1:4:9:…。':'连续完整等距段的时间比为 1:(√2−1):(√3−√2):…；累计时间比为 1:√2:√3:…。';
+ const markers=[mk(0,'释放','从静止释放，只有重力。'+note,formula)],rows=[],divisions=[];
+ const count=Math.ceil(extent/interval-1e-10),base=equalTime?g*interval**2/2:Math.sqrt(2*interval/g);
+ let previousT=0,previousS=0;
+ for(let i=1;i<=count;i++){
+  const endpoint=Math.min(extent,i*interval),time=equalTime?endpoint:Math.sqrt(2*endpoint/g),distance=equalTime?g*time*time/2:endpoint;
+  const partial=endpoint-(i-1)*interval<interval-1e-9,dt=time-previousT,ds=distance-previousS;
+  divisions.push({t:time,y:Math.max(0,h-distance),distance,dt,ds,partial});
+  rows.push([i+(partial?'（不足一段）':''),...(equalTime?[dt.toFixed(3),ds.toFixed(3),Number((ds/base).toFixed(4))]:[ds.toFixed(3),dt.toFixed(3),Number((dt/base).toFixed(4))])]);
+  if(i<count)markers.push(mk(time,(equalTime?'等时':'等距')+'第 '+i+' 段末',note,formula));
+  previousT=time;previousS=distance;
  }
- markers.push(mk(duration,'到达地面','最后一段结束。'+note,formula+'；v = √(2gh)'));
- return {duration:Math.max(duration,.0001),state,markers,bounds:{xmin:-1,xmax:1,ymin:0,ymax:Math.max(h,1)},division:equalTime?'time':'distance',divisions,tables:[table(equalTime?['段','用时/s','本段位移/m','位移比']:['段','本段位移/m','用时/s','时间比'],rows,note)]};
+ markers.push(mk(duration,'到达地面','末段不足设定间隔时单独标记，不参与完整等间隔比例规律。',formula+'；v = √(2gh)'));
+ return {duration:Math.max(duration,.0001),state,markers,bounds:{xmin:-1,xmax:1,ymin:0,ymax:Math.max(h,1)},division:equalTime?'time':'distance',interval,divisions,tables:[table(equalTime?['段','用时/s','本段位移/m','位移比']:['段','本段位移/m','用时/s','时间比'],rows,note+' 末段不足设定间隔时单独标记。')]};
 }
 function bounce(p){const {h,g,m}=p,e=p.loss==='energy'?Math.sqrt(p.percent/100):p.percent/100,N=Math.round(p.n),first=rootTime(h,0,g),v0=g*first,segments=[],rows=[],markers=[mk(0,'释放','静止下落。','v = gt')];
  let start=first;for(let i=1;i<=N&&e>0&&v0>0;i++){const v=v0*e**i,H=v*v/(2*g),up=v/g,pre=v0*e**(i-1);segments.push({start,end:start+2*up,v});rows.push([i,pre.toFixed(3),v.toFixed(3),H.toFixed(3),(2*H).toFixed(3),(2*up).toFixed(3),(e**i).toFixed(4),(e**(2*i)).toFixed(4)]);markers.push(mk(start,'第 '+i+' 次反弹','瞬时碰撞后速度向上；碰撞过程未解析。','v后 = e·v前；K后 = e²K前'));markers.push(mk(start+up,'第 '+i+' 次反弹最高点','此时速度为零，高度为 H₀e²ⁿ。','H = v后²/(2g)'));start+=2*up;}
@@ -135,6 +142,6 @@ function cart(p){
  const note=p.device==='gate'?'每个光电门利用遮光片宽度 ÷ 遮光时间测速度。':'原始相邻点时间间隔 '+(1/p.frequency).toFixed(3)+' s；相邻计数点 T = '+interval.toFixed(3)+' s。端点无双侧数据，不填写中心差分速度。';
  return {duration,state,markers:markers.sort((a,b)=>a.t-b.t),bounds:{xmin:0,xmax:length*c,ymin:-length*sn,ymax:1},cart:{a:acc,b,actualTravel,raw,points,valid,fit,fitIntercept,interval,diff,width:p.flag/1000,stuck,drive:p.drive,device:p.device},tables:[table(p.device==='gate'?['门号','沿轨位移/m','入门/s','出门/s','遮光时间/s','速度/(m/s)']:['计数点','时间/s','沿轨位移/m','本段位移/m','中心差分速度/(m/s)'],rows,note+' 数据为理想模拟。'),table(['分析项目','结果'],[['理论加速度',acc.toFixed(4)+' m/s²'],['拟合加速度',fit===null?'有效速度点不足':fit.toFixed(4)+' m/s²'],['拟合初速度',fitIntercept===null?'—':fitIntercept.toFixed(4)+' m/s'],['逐差法加速度',diff.length?avg(diff).toFixed(4)+' m/s²':'仅适用于至少七个等时计数点']], '拟合采用最小二乘直线；逐差法取前后三个连续相等时间段的位移和之差除以 9T²。')]};
 }
-function create(id,p){p={...defaults(id),...p};if(id==='cart')return cart(p);if(id==='fall')return fall(p);if(id==='bounce')return bounce(p);if(id==='upper'||id==='projectile'||id==='slope')return projectile(id==='upper'?{...p,angle:90}:p,id==='slope');if(id==='sport')return sport(p);if(id==='circle')return circle(p);throw Error('未知模型');}
+function create(id,p){p={...defaults(id),...p,g:10};if(id==='cart')return cart(p);if(id==='fall')return fall(p);if(id==='bounce')return bounce(p);if(id==='upper'||id==='projectile'||id==='slope')return projectile(id==='upper'?{...p,angle:90}:p,id==='slope');if(id==='sport')return sport(p);if(id==='circle')return circle(p);throw Error('未知模型');}
 const api={definitions,defaults,create,clamp};if(typeof module!=='undefined')module.exports=api;else root.Physics=api;
 })(globalThis);
