@@ -6,7 +6,7 @@
 <div class="shell">
 <aside class="sidebar"><h2>实验目录</h2><nav id="experiments" aria-label="实验目录"></nav></aside>
 <main><noscript><p>请启用 JavaScript 后使用物理仿真。</p></noscript><p id="load-error" role="alert" hidden style="padding:12px;border:1px solid #e5b5a1;background:#fff4ed;border-radius:6px;color:#80351d">仿真加载失败，请按 Ctrl + F5 刷新页面后重试。</p>
-<div class="topline"><h1 id="exp-title"></h1><div class="top-parameters conditions" aria-label="模型参数（仅支持整数）"><dl id="conditions"></dl><p id="parameter-status" role="status"></p></div><label id="variant-wrap" class="variant">模型 <select id="variant" aria-label="模型类型"></select></label></div>
+<div class="topline"><h1 id="exp-title"></h1><div class="top-parameters conditions" aria-label="模型参数（时间间隔支持小数，其余数值参数仅支持整数）"><dl id="conditions"></dl><p id="parameter-status" role="status"></p></div><label id="variant-wrap" class="variant">模型 <select id="variant" aria-label="模型类型"></select></label></div>
 <div class="workspace">
 <section class="panel stage"><div class="panel-head"><h2>仿真模型</h2><span id="status" class="muted">正在加载</span></div>
 <div class="canvas-wrap"><canvas id="scene" aria-label="物理运动与受力仿真"></canvas></div>
@@ -14,4 +14,4 @@
 <aside class="side-panels"><section class="panel motion"><div class="panel-head"><h2>运动图像</h2><select id="motion-type" aria-label="图像类型"><option value="v">v-t 速度</option><option value="s">位置-时间</option><option value="a">a-t 加速度</option></select></div><div id="motion-values" class="motion-values"></div><canvas id="motion-graph" aria-label="运动物理量随时间变化图"></canvas><p id="motion-caption" class="motion-caption"></p></section>
 </aside><section class="panel interval" id="interval-panel"><div class="panel-head"><h2>等间隔数据</h2></div><div class="interval-table"><table><thead id="interval-head"></thead><tbody id="interval-body"></tbody></table></div><p id="interval-note"></p></section>
 <section class="panel energy"><div class="panel-head"><h2>能量变化</h2><span id="energy-scope" class="muted"></span></div><div class="energy-values"><div><span><i class="dot kinetic"></i>动能</span><strong id="kinetic"></strong></div><div><span><i class="dot potential"></i>重力势能</span><strong id="potential"></strong></div><div><span><i class="dot total"></i>机械能</span><strong id="total"></strong></div></div><canvas id="graph" aria-label="动能、重力势能和机械能随时间变化图"></canvas></section>
-</div></main></div><script src="physics.js?v=71ac50d87c1c"></script><script src="app.js?v=1387d24a0df9"></script></body></html>
+</div></main></div><script src="physics.js?v=08de63f67503"></script><script src="app.js?v=5b3a0e9162e9"></script></body></html>

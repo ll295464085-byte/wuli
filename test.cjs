@@ -2,6 +2,8 @@ const assert=require('node:assert/strict'),P=require('./physics.js');
 const near=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 const p={h:2000,g:10,m:2,timeStep:5,distanceStep:5};
 let f=P.create('fall',p);near(f.duration,20);near(f.state(20).vy,-200);near(f.state(20).y,0);assert.deepEqual(f.tables[0].rows.map(r=>r[3]),[1,3,5,7]);assert.equal(f.markers.length,5);f.divisions.forEach((d,i)=>{near(d.t,5*(i+1));near(f.state(d.t).y,d.y);});
+const decimal=P.create('fall',{h:20,timeStep:0.5});assert.equal(decimal.divisions.length,4);assert.deepEqual(decimal.tables[0].rows.map(r=>r[3]),[1,3,5,7]);near(decimal.markers[1].t,0.5);assert.equal(decimal.divisions.at(-1).partial,false);
+const remainder=P.create('fall',{h:20,timeStep:0.3});assert.equal(remainder.divisions.length,7);assert.equal(remainder.divisions.at(-1).partial,true);near(remainder.divisions.at(-1).dt,0.2);
 let dist=P.create('fall',{...p,h:20,division:'distance'});near(+dist.tables[0].rows[1][3],Math.sqrt(2)-1,1e-4);assert.equal(dist.divisions.length,4);dist.divisions.forEach((d,i)=>{near(d.y,20-5*(i+1));near(dist.state(d.t).y,d.y);});
 const partial=P.create('fall',{h:130,timeStep:5});assert.equal(partial.divisions.length,2);assert.equal(partial.divisions.at(-1).partial,true);near(partial.divisions.at(-1).ds,5);
 const partialDist=P.create('fall',{h:12,division:'distance',distanceStep:5});assert.equal(partialDist.divisions.length,3);assert.equal(partialDist.divisions.at(-1).partial,true);near(partialDist.divisions.at(-1).ds,2);

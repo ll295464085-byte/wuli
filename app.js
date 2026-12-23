@@ -33,9 +33,10 @@ function renderConditions(){
   if(items)continue;
   const term=document.createElement('dt'),value=document.createElement('dd'),field=document.createElement('div');field.className='parameter-field';term.textContent=label;field.append(term,value);rows.append(field);
   if(key==='g'){value.textContent='10 m/s²（固定）';continue;}
-  const [factor,displayUnit]=unitSpec(key,unit),input=document.createElement('input');
-  input.type='number';input.step='1';input.min=String(Math.ceil(lo*factor-1e-9));input.max=String(Math.floor(hi*factor+1e-9));input.value=String(Math.round(params[key]*factor));input.setAttribute('aria-label',label+' '+displayUnit);
-  input.onchange=()=>{const v=Number(input.value);if(input.value.trim()===''||!Number.isInteger(v)||v<Number(input.min)||v>Number(input.max)){input.value=String(Math.round(params[key]*factor));$('parameter-status').textContent='请输入 '+input.min+' 至 '+input.max+' 的整数。';return;}
+  const [factor,displayUnit]=unitSpec(key,unit),input=document.createElement('input'),decimal=key==='timeStep';
+  const shownValue=()=>String(decimal?params[key]*factor:Math.round(params[key]*factor));
+  input.type='number';input.step=decimal?'any':'1';input.min=String(decimal?lo*factor:Math.ceil(lo*factor-1e-9));input.max=String(decimal?hi*factor:Math.floor(hi*factor+1e-9));input.value=shownValue();input.setAttribute('aria-label',label+' '+displayUnit);
+  input.onchange=()=>{const v=Number(input.value);if(input.value.trim()===''||!Number.isFinite(v)||(!decimal&&!Number.isInteger(v))||v<Number(input.min)||v>Number(input.max)){input.value=shownValue();$('parameter-status').textContent='请输入 '+input.min+' 至 '+input.max+' 的'+(decimal?'数值':'整数')+'。';return;}
    params[key]=v/factor;$('parameter-status').textContent='';buildModel();};
   const suffix=document.createElement('span');suffix.textContent=displayUnit;value.append(input,suffix);
  }
