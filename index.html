@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f7fb"><title>物理实验室 · 中学物理仿真</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="header"><a class="brand" href="./index.html"><span class="logo">物</span><span>物理实验室<small>中学物理交互仿真</small></span></a><div class="header-right"><span class="online"><i></i> 仿真引擎就绪</span><span class="version">版本 0.1</span></div></header>
+<div class="shell">
+<aside class="sidebar"><div class="side-heading">实验目录</div><div class="side-caption">力学 · 运动与受力</div><nav id="experiments" aria-label="实验列表"></nav><div class="side-bottom"><span class="small-dot"></span> 当前开放 3 个实验<br><small>更多实验将持续更新</small></div></aside>
+<main>
+<div class="topline"><div><div class="crumb">实验中心 <span> / </span><span id="category"></span></div><h1 id="exp-title"></h1><p id="description"></p></div><button class="secondary" id="preset">载入典型题目</button></div>
+<div class="workspace">
+<section class="stage panel">
+<div class="panel-head"><div><strong>仿真实验</strong><span class="muted" id="status">等待播放</span></div><span class="pill">二维模型</span></div>
+<div class="canvas-wrap"><canvas id="scene" aria-label="实时物理运动与受力图"></canvas><div class="canvas-tag">坐标单位：米</div><div class="legend" id="legend"></div></div>
+<div class="controls"><div class="play-row"><button id="play" class="primary">▶ 播放</button><button id="reset" title="回到起点">↶ 重置</button><button id="back" title="后退一帧">− 逐帧</button><button id="forward" title="前进一帧">＋ 逐帧</button><span class="spacer"></span><label class="speed">倍速 <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><span id="time"></span></div>
+<div class="timeline"><input id="seek" type="range" min="0" max="10000" step="1" value="0" aria-label="仿真时间轴"><div id="markers"></div></div><div class="timeline-footer"><span>0 秒</span><span><b class="marker-key"></b> 点击黄色节点查看知识点</span><span id="duration"></span></div></div>
+</section>
+<aside class="config panel"><div class="panel-head"><strong>实验设置</strong><button id="defaults" class="text-button">恢复默认</button></div><div class="config-inner"><div id="question" hidden></div><h2>初始条件</h2><div id="params"></div><div class="rule"></div><h2>显示图层</h2><div class="toggles"><label><input id="forces" type="checkbox" checked><span>受力分析</span></label><label><input id="velocity" type="checkbox" checked><span>速度矢量</span></label><label><input id="acceleration" type="checkbox"><span>加速度矢量</span></label><label><input id="trail" type="checkbox" checked><span>运动轨迹</span></label><label><input id="autopause" type="checkbox"><span>到达知识点自动暂停</span></label></div><div class="rule"></div><h2>模型条件</h2><p id="assumption" class="note"></p></div></aside>
+<section class="panel telemetry"><div class="panel-head"><strong>实时物理数据</strong><span class="muted">随时间同步更新</span></div><div class="data-grid" id="data"></div><div class="graph-head"><strong>能量变化</strong><span><i class="dot kinetic"></i> 动能 <i class="dot potential"></i> 重力势能</span></div><canvas id="graph" aria-label="动能与重力势能变化曲线"></canvas></section>
+<section class="panel knowledge"><div class="panel-head"><strong>知识点讲解</strong><span class="pill" id="node-count"></span></div><div class="knowledge-body"><div class="event-label"><span class="marker-key"></span> 当前知识节点</div><h2 id="node-title"></h2><p id="node-detail"></p><div class="formula"><span>核心公式</span><strong id="formula"></strong></div><div id="node-links"></div></div></section>
+</div><footer>物理实验室 · 理想化模型辅助学习，实际实验结果可能存在误差。</footer>
+</main></div><script src="physics.js"></script><script src="app.js"></script></body></html>
