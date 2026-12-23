@@ -10,13 +10,13 @@ const grp={
 };
 const opt=(key,label,items,initial)=>[key,label,'',null,null,null,initial,items];
 const definitions={
- fall:{name:'自由落体',category:'直线运动',description:'用等时间、等位移分段验证自由落体的比例规律。',params:[['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,['n','等分段数','段',2,8,1,5]],formula:'s = ½gt²；v = gt',assumption:'静止释放，忽略空气阻力；落地结束。',group:'直线运动'},
+ fall:{name:'自由落体',category:'直线运动',description:'选择等时或等距模式，分别观察自由落体的比例规律。',params:[opt('division','讲解模式',[['time','等时：相等时间的位移比'],['distance','等距：相等位移的时间比']],'time'),['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,['n','等分段数','段',2,8,1,5]],formula:'s = ½gt²；v = gt',assumption:'静止释放，忽略空气阻力；落地结束。',group:'直线运动'},
  upper:{name:'竖直上抛',category:'直线运动',description:'观察上升、最高点、返回原高度和落地时刻。',params:[grp.h,grp.v,grp.m,grp.g],formula:'y = h + v₀t − ½gt²；v = v₀ − gt',assumption:'忽略空气阻力；重力始终竖直向下，最高点速度为零但加速度不为零。',group:'直线运动'},
  bounce:{name:'落地与反弹',category:'直线运动',description:'自定义反弹损失，比较每次反弹的速度、高度、时间和路程。',params:[['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,opt('loss','反弹保留比例依据',[['speed','速度大小'],['energy','动能']],'speed'),['percent','每次保留比例','%',0,100,1,80],['n','观测反弹次数','次',1,10,1,5]],formula:'e = v后/v前；K后/K前 = e²；Hₙ = H₀e²ⁿ',assumption:'地面固定；碰撞视作瞬时，统一恢复系数；碰撞瞬间不绘制有限接触力，停稳后支持力等于重力。',group:'直线运动'},
  projectile:{name:'抛体运动',category:'二维抛体',description:'设置抛射仰角与高度，平抛、斜上抛和斜下抛统一模拟。',params:[grp.h,grp.v,grp.angle,grp.m,grp.g],formula:'x = v₀cosα·t；y = h + v₀sinα·t − ½gt²',assumption:'忽略空气阻力，地面水平；落地结束。',group:'抛体运动'},
  slope:{name:'斜面抛体',category:'二维抛体',description:'计算与斜面的最大垂直距离以及是否垂直打到斜面。',params:[['h','距斜面原点竖直高度','m',0,20,.1,1],grp.v,grp.angle,['beta','斜面角（上坡为正）','°',-55,65,1,-30],grp.m,grp.g],formula:'d = (y − x tanβ)cosβ；v切 = vx cosβ + vy sinβ',assumption:'无限延伸的直斜面，β 为右方斜率角；抛体在斜面上方飞行，首次接触结束。',group:'抛体运动'},
  sport:{name:'三维球类抛体',category:'三维抛体',description:'乒乓球和网球的理想抛物线，观察过网、擦网、落点与目标。',params:[opt('sport','运动项目',[['ping','乒乓球'],['tennis','网球']],'ping'),opt('aim','发球方式',[['target','指定目标落点'],['free','自由调整方向']],'target'),['h','出球高度（相对台面/场地）','m',.05,3,.01,.3],['v','发球速度（自由）','m/s',.1,60,.1,5],['angle','仰角（自由）','°',-60,75,1,12],['azimuth','水平偏角（自由）','°',-60,60,1,0],['targetX','目标纵向位置（对场百分比）','%',0,100,1,75],['targetZ','目标横向位置（半宽百分比）','%',-100,100,1,0],['flight','目标飞行时间','s',.1,4,.01,.65],['g','重力加速度','m/s²',1,15,.1,9.8]],formula:'x = vx·t；z = vz·t；y = h + vy·t − ½gt²',assumption:'三维质点弹道，球半径用于过网判定；不模拟空气阻力、旋转、球拍碰撞或擦网后的反弹。球网高度简化为常量。',group:'抛体运动'},
- circle:{name:'竖直圆周运动',category:'曲线运动',description:'比较轻绳、内轨道、轻杆和双侧套管，观察受力反向、松绳与脱轨。',params:[opt('constraint','约束类型',[['string','轻绳'],['track','单侧内轨道'],['rod','轻杆'],['tube','双侧套管']],'string'),grp.r,['v','最低点初速度','m/s',.1,20,.01,10],grp.m,grp.g],formula:'F向心约束 − mg cosθ = mv²/r；v² = v₀² − 2gr(1−cosθ)',assumption:'理想光滑固定约束，θ 从最低点开始。轻绳/内轨只可指向圆心施力；轻杆/套管允许双向径向力。',group:'圆周运动'}
+ circle:{name:'竖直圆周运动',category:'曲线运动',description:'比较轻绳、内轨道、轻杆和双侧管套，观察受力反向、松绳与脱轨。',params:[opt('constraint','约束类型',[['string','轻绳'],['track','单侧内轨道'],['rod','轻杆'],['tube','双侧管套']],'string'),grp.r,['v','最低点初速度','m/s',.1,20,.01,10],grp.m,grp.g],formula:'F向心约束 − mg cosθ = mv²/r；v² = v₀² − 2gr(1−cosθ)',assumption:'理想光滑固定约束，θ 从最低点开始。轻绳/内轨只可指向圆心施力；轻杆/双侧管套允许双向径向力；管套外管壁向内推，内管壁向外推。',group:'圆周运动'}
 };
 function defaults(id){return Object.fromEntries(definitions[id].params.map(([k,,,,,,v])=>[k,v]));}
 function freeState(t,p,vx=0,vy0=0,vz=0){
@@ -25,11 +25,17 @@ function freeState(t,p,vx=0,vy0=0,vz=0){
 }
 function rootTime(h,vy,g){return Math.max(0,(vy+Math.sqrt(Math.max(0,vy*vy+2*g*h)))/g);}
 function table(headers,rows,note){return {headers,rows,note};}
-function fall(p){const {h,g}=p,n=Math.round(p.n),duration=rootTime(h,0,g),state=t=>freeState(clamp(t,0,duration),p),markers=[mk(0,'释放','从静止释放，只有重力。','s = ½gt²')];
- const rows1=[],rows2=[];for(let i=1;i<=n;i++){const t=duration*i/n,T=duration*Math.sqrt(i/n),dt=duration*(Math.sqrt(i)-Math.sqrt(i-1))/Math.sqrt(n);rows1.push([i,(duration/n).toFixed(3),(h*(2*i-1)/n**2).toFixed(3),2*i-1]);rows2.push([i,(h/n).toFixed(3),dt.toFixed(3),(Math.sqrt(i)-Math.sqrt(i-1)).toFixed(4)]);
- if(i<n){markers.push(mk(t,'等时第 '+i+' 段末','连续相等时间内位移比为 1:3:5:…；累计位移比为 1:4:9:…。','Δsₙ = ½gΔt²(2n−1)'));markers.push(mk(T,'等位移第 '+i+' 段末','连续相等位移所用的时间逐渐减小。','Δtₙ = √(2Δs/g)(√n−√(n−1))'));}}
- markers.push(mk(duration,'到达地面','碰撞前瞬间，速度达到本次下落最大值。','v = √(2gh)'));
- return {duration:Math.max(duration,.0001),state,markers:markers.sort((a,b)=>a.t-b.t),bounds:{xmin:-1,xmax:1,ymin:0,ymax:Math.max(h,1)},tables:[table(['段','用时/s','本段位移/m','位移比'],rows1,'等时间：连续位移比 1:3:5:…；从起点累计位移比 1:4:9:…'),table(['段','本段位移/m','用时/s','时间比'],rows2,'等位移：时间比 1 : (√2−1) : (√3−√2) : …；累计时间比 1:√2:√3:…')]};
+function fall(p){const {h,g}=p,n=Math.round(p.n),equalTime=p.division!=='distance',duration=rootTime(h,0,g),state=t=>freeState(clamp(t,0,duration),p),formula=equalTime?'Δsₙ = ½gΔt²(2n−1)':'Δtₙ = √(2Δs/g)(√n−√(n−1))',note=equalTime?'连续相等时间内位移比为 1:3:5:…；累计位移比为 1:4:9:…。':'连续相等位移的时间比为 1 : (√2−1) : (√3−√2) : …；累计时间比为 1:√2:√3:…。',markers=[mk(0,'释放','从静止释放，只有重力。'+note,formula)];
+ const rows=[],divisions=[];
+ for(let i=1;i<=n;i++){
+  const ratio=i/n,time=equalTime?duration*ratio:duration*Math.sqrt(ratio),distance=equalTime?h*ratio**2:h*ratio;
+  divisions.push({t:time,y:h-distance});
+  if(equalTime)rows.push([i,(duration/n).toFixed(3),(h*(2*i-1)/n**2).toFixed(3),2*i-1]);
+  else{const d=Math.sqrt(i)-Math.sqrt(i-1);rows.push([i,(h/n).toFixed(3),(duration*d/Math.sqrt(n)).toFixed(3),d.toFixed(4)]);}
+  if(i<n)markers.push(mk(time,(equalTime?'等时':'等距')+'第 '+i+' 段末',note,formula));
+ }
+ markers.push(mk(duration,'到达地面','最后一段结束。'+note,formula+'；v = √(2gh)'));
+ return {duration:Math.max(duration,.0001),state,markers,bounds:{xmin:-1,xmax:1,ymin:0,ymax:Math.max(h,1)},division:equalTime?'time':'distance',divisions,tables:[table(equalTime?['段','用时/s','本段位移/m','位移比']:['段','本段位移/m','用时/s','时间比'],rows,note)]};
 }
 function bounce(p){const {h,g,m}=p,e=p.loss==='energy'?Math.sqrt(p.percent/100):p.percent/100,N=Math.round(p.n),first=rootTime(h,0,g),v0=g*first,segments=[],rows=[],markers=[mk(0,'释放','静止下落。','v = gt')];
  let start=first;for(let i=1;i<=N&&e>0&&v0>0;i++){const v=v0*e**i,H=v*v/(2*g),up=v/g,pre=v0*e**(i-1);segments.push({start,end:start+2*up,v});rows.push([i,pre.toFixed(3),v.toFixed(3),H.toFixed(3),(2*H).toFixed(3),(2*up).toFixed(3),(e**i).toFixed(4),(e**(2*i)).toFixed(4)]);markers.push(mk(start,'第 '+i+' 次反弹','瞬时碰撞后速度向上；碰撞过程未解析。','v后 = e·v前；K后 = e²K前'));markers.push(mk(start+up,'第 '+i+' 次反弹最高点','此时速度为零，高度为 H₀e²ⁿ。','H = v后²/(2g)'));start+=2*up;}
@@ -68,12 +74,16 @@ function circle(p){const {r,v,m,g}=p,type=p.constraint||'string',uni=type==='str
  const detach=uni&&q>2+eps&&q<5-eps,turn=q<(uni?2:4)-eps||uni&&q<=2+eps,asym=!uni&&Math.abs(q-4)<eps, target=detach?Math.acos((2-q)/3):turn?Math.acos(clamp(1-q/2,-1,1)):asym?Math.PI-1e-4:2*Math.PI;
  const dt=.001,deriv=(a,w)=>[w,-g*Math.sin(a)/r];
  function step(a,w,h){const k1=deriv(a,w),k2=deriv(a+h*k1[0]/2,w+h*k1[1]/2),k3=deriv(a+h*k2[0]/2,w+h*k2[1]/2),k4=deriv(a+h*k3[0],w+h*k3[1]);return [a+h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6,w+h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6];}
- const raw=(t,a,w)=>{const s=Math.sin(a),c=Math.cos(a),F=m*(r*w*w+g*c),f=uni?Math.max(0,F):F,x=r*s,y=r*(1-c),vx=r*w*c,vy=r*w*s;return {t,x,y,vx,vy,ax:-f*s/m,ay:f*c/m-g,angle:a,tension:f,forces:[{name:'重力',x:0,y:-m*g},{name,x:-f*s,y:f*c}],kinetic:m*(vx*vx+vy*vy)/2,potential:m*g*y};};
- const formula='F = m(v²/r + g cosθ)（正向圆心，负向外）',markers=[mk(0,'最低点','径向向上；重力竖直向下。',formula)],points=[{t:0,a:0,w:v/r}];
+ const raw=(t,a,w)=>{const s=Math.sin(a),c=Math.cos(a),F=m*(r*w*w+g*c),f=uni?Math.max(0,F):F,x=r*s,y=r*(1-c),vx=r*w*c,vy=r*w*s;const outerWall=type==='tube'?Math.max(0,f):0,innerWall=type==='tube'?Math.max(0,-f):0;
+ const forces=[{name:'重力',x:0,y:-m*g}];
+ if(type==='tube')forces.push({name:'外管壁作用力',x:-outerWall*s,y:outerWall*c},{name:'内管壁作用力',x:innerWall*s,y:-innerWall*c});
+ else forces.push({name,x:-f*s,y:f*c});
+ return {t,x,y,vx,vy,ax:-f*s/m,ay:f*c/m-g,angle:a,tension:f,outerWall,innerWall,forces,kinetic:m*(vx*vx+vy*vy)/2,potential:m*g*y};};
+ const formula=type==='tube'?'N外 − N内 = m(v²/r + g cosθ)；两壁不同时施力':'F = m(v²/r + g cosθ)（正向圆心，负向外）',markers=[mk(0,'最低点','径向向上；重力竖直向下。',formula)],points=[{t:0,a:0,w:v/r}];
  // 精确临界杆/管：θ(t)=2asin(tanh(√(g/r)t))，最高点只能渐近趋近。
  if(asym){const omega=Math.sqrt(g/r),timeAt=a=>Math.atanh(Math.sin(a/2))/omega,duration=timeAt(target),state=t=>{t=clamp(t,0,duration);const a=2*Math.asin(Math.tanh(omega*t)),w=2*omega/Math.cosh(omega*t);return raw(t,a,w);};markers.push(mk(timeAt(Math.PI/2),'90° 侧点','切向为竖直，重力没有径向分量。',formula),mk(duration,'临界趋近最高点','v₀=√(4gr)，理论上无限时间趋近最高点，v→0，约束力向外且大小趋近 mg；超过临界才有限时完成整圈。','v临界=√(4gr)；F顶=−mg'));return {duration,state,markers,bounds:{xmin:-r,xmax:r,ymin:0,ymax:2*r},circle:{type,crit,asym},tables:[circleTable(q,crit,g,r)]};}
  let turned=false,done=false,phase='';const levels=[Math.PI/2,Math.PI,3*Math.PI/2];if(!uni&&q>2&&q<5)levels.push(Math.acos((2-q)/3));levels.sort((a,b)=>a-b);
- function addLevel(a,t){if(Math.abs(a-Math.PI/2)<1e-7)markers.push(mk(t,'90° 侧点','重力完全沿切线，F=mv²/r。绳轨若此处 v=0，则刚好反向而非脱离。','F = mv²/r'));else if(Math.abs(a-Math.PI)<1e-7)markers.push(mk(t,'最高点',uni?'轻绳/内轨要求约束力非负，临界 F=0，v=√gr。':'杆/管可向内或向外施力，取决于速度；临界速度为0。','F顶 = m(v²/r−g)'));else if(Math.abs(a-3*Math.PI/2)<1e-7)markers.push(mk(t,'270° 侧点','重力完全沿切线。','F=mv²/r'));else markers.push(mk(t,'约束力为零','约束力在该处改变径向方向；杆/套管不脱离。',formula));}
+ function addLevel(a,t){if(Math.abs(a-Math.PI/2)<1e-7)markers.push(mk(t,'90° 侧点','重力完全沿切线，F=mv²/r。绳轨若此处 v=0，则刚好反向而非脱离。','F = mv²/r'));else if(Math.abs(a-Math.PI)<1e-7)markers.push(mk(t,'最高点',uni?'轻绳/内轨要求约束力非负，临界 F=0，v=√gr。':'杆/管可向内或向外施力，取决于速度；临界速度为0。','F顶 = m(v²/r−g)'));else if(Math.abs(a-3*Math.PI/2)<1e-7)markers.push(mk(t,'270° 侧点','重力完全沿切线。','F=mv²/r'));else markers.push(mk(t,'约束力为零',type==='tube'?'内外管壁作用力均为零，随后接触壁切换，质点仍沿圆周运动。':'约束力在该处改变径向方向；杆不脱离。',formula));}
  for(let i=0;i<120000&&!done;i++){
   let prev=points.at(-1),h=dt,[a,w]=step(prev.a,prev.w,h);const events=[];
   if(!turned){

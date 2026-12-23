@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),P=require('./physics.js');
 const near=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 const p={h:20,g:10,m:2,n:5};
-let f=P.create('fall',p);near(f.duration,2);near(f.state(2).vy,-20);near(f.state(2).y,0);assert.deepEqual(f.tables[0].rows.map(r=>r[3]),[1,3,5,7,9]);near(+f.tables[1].rows[1][3],Math.sqrt(2)-1,1e-4);
+let f=P.create('fall',p);near(f.duration,2);near(f.state(2).vy,-20);near(f.state(2).y,0);assert.deepEqual(f.tables[0].rows.map(r=>r[3]),[1,3,5,7,9]);assert.equal(f.tables.length,1);assert.equal(f.markers.length,6);assert.ok(f.markers.slice(1,-1).every(m=>m.label.includes('等时')));f.divisions.forEach((d,i)=>{near(d.t,2*(i+1)/5);near(f.state(d.t).y,d.y);});
+let dist=P.create('fall',{...p,division:'distance'});assert.equal(dist.tables.length,1);near(+dist.tables[0].rows[1][3],Math.sqrt(2)-1,1e-4);assert.equal(dist.markers.length,6);assert.ok(dist.markers.slice(1,-1).every(m=>m.label.includes('等距')));dist.divisions.forEach((d,i)=>{near(d.y,20-4*(i+1));near(dist.state(d.t).y,d.y);});
 let u=P.create('upper',{h:0,v:10,g:10,m:1});near(u.duration,2);near(u.state(1).y,5);near(u.state(1).vy,0);near(u.state(1).ay,-10);
 let b=P.create('bounce',{...p,loss:'energy',percent:64,n:3});near(b.state(2).vy,16);near(b.state(3.6).y,12.8);near(b.state(5.2).vy,12.8);near(b.duration,2+3.2+2.56+2.048);let stop=P.create('bounce',{...p,loss:'speed',percent:0});near(stop.state(stop.duration).vy,0);near(stop.state(stop.duration).ay,0);
 const pr=P.create('projectile',{h:0,v:10,angle:30,m:1,g:10});near(pr.duration,1);near(pr.state(.5).vy,0);near(pr.state(1).x,Math.sqrt(75));
@@ -12,14 +13,14 @@ const hit=P.create('sport',{sport:'ping',aim:'target',h:.1,flight:.15,targetX:75
 const graze=P.create('sport',{sport:'ping',aim:'free',h:.3,v:5,angle:0,azimuth:0,g:2*(.3-.1525-.02)/(.274**2)});assert.ok(graze.markers.some(m=>m.label.includes('擦网')));
 for(const constraint of ['string','track','rod','tube'])for(const speed of [1,Math.sqrt(20),6,Math.sqrt(40),Math.sqrt(45),Math.sqrt(50),9]){
  const model=P.create('circle',{constraint,r:1,v:speed,m:1,g:10}),E=model.state(0).kinetic+model.state(0).potential;
- for(let i=0;i<=200;i++){const a=model.state(model.duration*i/200);near(a.kinetic+a.potential,E,1e-4);if(!a.detached)near(Math.hypot(a.x,a.y-1),1);near(a.ax,a.forces.reduce((n,f)=>n+f.x,0));near(a.ay,a.forces.reduce((n,f)=>n+f.y,0));if(['string','track'].includes(constraint))assert.ok(a.tension>=0);}
+ for(let i=0;i<=200;i++){const a=model.state(model.duration*i/200);near(a.kinetic+a.potential,E,1e-4);if(!a.detached)near(Math.hypot(a.x,a.y-1),1);near(a.ax,a.forces.reduce((n,f)=>n+f.x,0));near(a.ay,a.forces.reduce((n,f)=>n+f.y,0));if(['string','track'].includes(constraint))assert.ok(a.tension>=0);if(constraint==='tube'){assert.ok(a.outerWall>=0&&a.innerWall>=0);assert.equal(a.outerWall*a.innerWall,0);near(a.outerWall-a.innerWall,a.tension);assert.ok(a.forces.some(f=>f.name==='外管壁作用力'));assert.ok(a.forces.some(f=>f.name==='内管壁作用力'));}}
  if(['string','track'].includes(constraint)){
   if(speed===6){assert.ok(model.markers.some(m=>m.label==='松绳'||m.label==='脱离内轨'));assert.ok(model.state(model.duration).detached);near(Math.hypot(model.state(model.duration).x,model.state(model.duration).y-1),1,1e-4);}
   if(speed===Math.sqrt(20))assert.ok(model.markers.some(m=>m.label==='90° 临界转折'));
   if(speed===Math.sqrt(50)){let top=model.markers.find(e=>e.label==='最高点');near(model.state(top.t).tension,0,1e-4);}
  }else{
   if(speed===Math.sqrt(40))assert.ok(model.markers.some(m=>m.label==='临界趋近最高点'));
-  if(speed===Math.sqrt(45)){const top=model.markers.find(m=>m.label==='最高点');near(model.state(top.t).tension,-5,1e-4);}
+  if(speed===Math.sqrt(45)){const top=model.markers.find(m=>m.label==='最高点');near(model.state(top.t).tension,-5,1e-4);if(constraint==='tube'){near(model.state(top.t).innerWall,5,1e-4);near(model.state(top.t).outerWall,0);near(model.state(0).innerWall,0);near(model.state(0).outerWall,55);near(model.state(top.t).forces.find(f=>f.name==='内管壁作用力').y,5,1e-4);}}
  }
 }
 for(const id of Object.keys(P.definitions)){const m=P.create(id,P.defaults(id));assert.ok(m.duration>0);for(const e of m.markers)assert.ok(e.t>=0&&e.t<=m.duration+1e-7);}
