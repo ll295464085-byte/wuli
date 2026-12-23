@@ -4,7 +4,7 @@ let id='fall',params,model,t=0,playing=false,last=0,samples=[];
 const icons={cart:'▣',fall:'↓',upper:'↑',bounce:'↟',projectile:'⌒',slope:'∠',sport:'◇',circle:'◯'};
 const variants={
  cart:[...['tape','gate','flash'].flatMap((device,i)=>[['槽码牵引',{drive:'pulley',device}],['斜面加速',{drive:'incline',device}],['水平匀速',{drive:'coast',device,v:1,mu:0}],['摩擦减速',{drive:'coast',device,v:1.5,mu:.1}]].map(([label,p])=>[['纸带','光电门','频闪'][i]+' · '+label,p]))],
- fall:[['等时间隔',{division:'time',h:2000}],['等位移间隔',{division:'distance',h:20}]],
+ fall:[['等时间隔',{division:'time',h:20}],['等位移间隔',{division:'distance',h:20}]],
  upper:[['竖直上抛',{}]],
  bounce:[['速度保留 80%',{loss:'speed',percent:80}],['动能保留 50%',{loss:'energy',percent:50}],['完全弹性碰撞',{loss:'speed',percent:100}],['落地不反弹',{loss:'speed',percent:0}]],
  projectile:[['平抛',{}],['斜上抛',{angle:30}],['斜下抛',{angle:-30}]],
@@ -41,20 +41,22 @@ function renderConditions(){
   if(id==='sport'&&((['v','angle','azimuth'].includes(key)&&params.aim==='target')||(['flight','targetX','targetZ'].includes(key)&&params.aim==='free')))continue;
   if(id==='fall'&&((key==='timeStep'&&params.division==='distance')||(key==='distanceStep'&&params.division==='time')))continue;
   if(items)continue;
-  const term=document.createElement('dt'),value=document.createElement('dd');term.textContent=label;
-  if(key==='g'){value.textContent='10 m/s²（固定）';rows.append(term,value);continue;}
+  const term=document.createElement('dt'),value=document.createElement('dd'),field=document.createElement('div');field.className='parameter-field';term.textContent=label;field.append(term,value);rows.append(field);
+  if(key==='g'){value.textContent='10 m/s²（固定）';continue;}
   const [factor,displayUnit]=unitSpec(key,unit),input=document.createElement('input');
   input.type='number';input.step='1';input.min=String(Math.ceil(lo*factor-1e-9));input.max=String(Math.floor(hi*factor+1e-9));input.value=String(Math.round(params[key]*factor));input.setAttribute('aria-label',label+' '+displayUnit);
   input.onchange=()=>{const v=Number(input.value);if(input.value.trim()===''||!Number.isInteger(v)||v<Number(input.min)||v>Number(input.max)){input.value=String(Math.round(params[key]*factor));$('parameter-status').textContent='请输入 '+input.min+' 至 '+input.max+' 的整数。';return;}
    params[key]=v/factor;$('parameter-status').textContent='';buildModel();};
-  const suffix=document.createElement('span');suffix.textContent=displayUnit;value.append(input,suffix);rows.append(term,value);
+  const suffix=document.createElement('span');suffix.textContent=displayUnit;value.append(input,suffix);
  }
  $('assumption').textContent=P.definitions[id].assumption;
  $('energy-scope').textContent=id==='cart'?'仅小车 · 初始高度为势能零点':id==='sport'?'台面 / 场地为势能零点':id==='slope'?'斜面原点高度为势能零点':'地面 / 最低点为势能零点';
  $('knowledge').replaceChildren();for(const item of knowledge[id]){const li=document.createElement('li');li.textContent=item;$('knowledge').append(li);}
 }
 function renderFallData(){
- const panel=$('interval-panel');panel.hidden=id!=='fall';if(id!=='fall')return;
+ const panel=$('interval-panel'),current=$('knowledge-current');panel.hidden=id!=='fall';current.hidden=id!=='fall';if(id!=='fall'){current.textContent='';return;}
+ const end=model.state(model.duration),isTime=params.division==='time',interval=isTime?params.timeStep:params.distanceStep,extent=isTime?model.duration:params.h;
+ current.textContent='当前模型：落地时间 '+format(model.duration)+' s，落地速率 '+format(Math.abs(end.vy))+' m/s。'+(extent<interval-1e-9?'实际'+(isTime?'下落时间':'位移')+'不足 '+interval+(isTime?' s':' m')+'，没有完整等间隔段。':'');
  const data=model.tables[0],head=$('interval-head'),body=$('interval-body');head.replaceChildren();body.replaceChildren();
  const hr=document.createElement('tr');for(const a of data.headers){const th=document.createElement('th');th.textContent=a;hr.append(th);}head.append(hr);
  // Keep very large simulations responsive while retaining all underlying interval calculations.

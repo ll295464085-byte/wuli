@@ -7,3 +7,26 @@
 @media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) minmax(280px,320px)}}
 @media(max-width:820px){.workspace{grid-template-columns:minmax(0,1fr)}.side-panels{grid-template-columns:1fr}.conditions dl{grid-template-columns:minmax(0,1fr) minmax(120px,auto)}.motion canvas{height:240px}}
 @media(max-width:480px){.interval th,.interval td{padding:6px 7px;font-size:12px}.conditions{padding:12px}.conditions dl{font-size:13px;gap:8px}.motion canvas{height:220px}}
+
+/* V0.6.1: editable parameters inline with the model heading. */
+.topline{display:flex;align-items:center;gap:12px 18px;justify-content:flex-start}
+.topline h1{flex:0 0 auto;white-space:nowrap}
+.top-parameters.conditions{flex:1 1 400px;min-width:0;padding:0}
+.top-parameters dl{display:flex;flex-wrap:wrap;align-items:center;gap:7px 16px;font-size:13px}
+.parameter-field{display:flex;align-items:center;gap:6px;min-width:0}
+.top-parameters dt{white-space:nowrap;font-size:12px}
+.top-parameters dd{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
+.top-parameters input{width:70px;height:34px;padding:4px 6px;background:#fff}
+.top-parameters .parameter-field:has(dd > span:empty) dd{gap:0}
+.topline .variant{margin-left:auto;max-width:100%;flex-shrink:0}
+.topline .variant select{max-width:min(260px,65vw)}
+.stage-toggles{display:flex;align-items:center;flex-wrap:wrap;gap:9px 20px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px}
+.stage-toggles label{gap:5px}
+.side-panels .knowledge{grid-column:auto}
+.knowledge .panel-head{padding:10px 14px;background:#f5f8fd}
+.knowledge ul{padding:0 15px 0 31px;margin:10px 0;gap:6px;font-size:13px;line-height:1.65}
+.knowledge li::marker{color:var(--blue)}
+.knowledge-current{margin:10px 13px;padding:9px 10px;border-radius:6px;background:#edf5ff;color:#244e7a;font-size:12px;line-height:1.65}
+.knowledge-assumption{margin:10px 14px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:820px){.topline{align-items:flex-start}.top-parameters.conditions{order:3;flex-basis:100%}.topline .variant{margin-left:auto}.top-parameters dl{gap:7px 14px}.topline h1{white-space:normal}.stage-toggles{gap:8px 12px}}
+@media(max-width:480px){.top-parameters dl{gap:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.parameter-field{align-items:flex-start;flex-direction:column;gap:2px}.top-parameters input{width:75px}.topline{gap:8px}.stage-toggles{padding:10px}}
