@@ -86,7 +86,7 @@ function renderTimeline(){
  $('node-prev').disabled=i===0;$('node-next').disabled=i===list.length-1;
  for(const group of markerGroups){const selected=i>=group.first&&i<=group.last;group.button.className='timeline-node'+(selected?' active':'');group.button.setAttribute('aria-pressed',String(selected));}
 }
-function buildModel(){playing=false;t=0;markerPin=null;model=P.create(id,params);const times=Array.from({length:241},(_,i)=>model.duration*i/240);
+function buildModel(){playing=false;t=0;markerPin=null;plotHover['motion-graph']=null;plotHover.graph=null;model=P.create(id,params);const times=Array.from({length:241},(_,i)=>model.duration*i/240);
  if(id==='bounce')for(const e of model.markers.filter(e=>/次反弹$|碰撞后停稳/.test(e.label)))times.push(Math.max(0,e.t-1e-7),e.t);
  samples=times.sort((a,b)=>a-b).map(tt=>model.state(tt));$('duration').textContent=model.duration.toFixed(2)+' s';renderFallData();buildTimeline();render();
 }
@@ -166,6 +166,37 @@ function drawCart(s){
  if(d.device!=='gate'){for(const q of d.raw){if(q.t>t+1e-8)continue;const xx=offset+q.x*plotScale;c.beginPath();c.arc(xx,bottom-10,q.major?2.4:1,0,Math.PI*2);c.fillStyle=q.major?'#245c91':'#7f8c98';c.fill();if(q.major&&Math.round(q.t/d.interval)%Math.max(1,Math.ceil(d.points.length/9))===0)text(c,q.t.toFixed(2),xx-7,bottom+5,'#617a92',8);}text(c,d.device==='flash'?'频闪位置记录（等时）':'纸带点迹（大点为计数点）',offset,bottom-31,'#37618b',11);}
  else {for(const q of d.points){const xx=offset+q.x*plotScale;line(c,xx,bottom-23,xx,bottom+7,'#8bb5b2',2);if(q.t<=t)dotBall(c,xx,bottom-7,4);}text(c,'光电门触发记录（依次测速）',offset,bottom-31,'#37618b',11);}
 }
+// Hover is independent of playback: read the physical state at the pointer's horizontal time.
+const plotHover={'motion-graph':null,graph:null};
+const energyNames={kinetic:'动能',potential:'重力势能',total:'机械能'};
+function hoverCoordinate(n){return Math.abs(n)<.00001?'0.00':Math.abs(n)<.01?n.toPrecision(3):format(n);}
+function drawPlotHover(id,c,w,h,L,T,W,H,X,Y,series,unit){
+ const pointer=plotHover[id],tip=$(id+'-tooltip');
+ if(!pointer||pointer.x<L||pointer.x>L+W||pointer.y<T||pointer.y>T+H){tip.hidden=true;return;}
+ const tt=P.clamp((pointer.x-L)/W*model.duration,0,model.duration),at=model.state(tt),xx=X(tt);
+ const nodes=series.map(([label,color,value])=>({label,color,v:value(at)})).filter(q=>Number.isFinite(q.v));
+ if(!nodes.length){tip.hidden=true;return;}
+ const nearest=nodes.reduce((a,b)=>Math.abs(Y(a.v)-pointer.y)<=Math.abs(Y(b.v)-pointer.y)?a:b);
+ line(c,xx,T,xx,T+H,'#7b99b5',1,[4,3]);
+ line(c,L,Y(nearest.v),L+W,Y(nearest.v),'#a7bacd',1,[3,4]);
+ tip.replaceChildren();
+ for(const q of nodes){
+  c.beginPath();c.arc(xx,P.clamp(Y(q.v),T,T+H),4.5,0,Math.PI*2);c.fillStyle=q.color;c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();
+  const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('span');
+  name.className='plot-tooltip-name';name.style.color=q.color;name.textContent=q.label;
+  value.className='plot-tooltip-value';value.textContent='('+hoverCoordinate(tt)+' s, '+hoverCoordinate(q.v)+' '+unit+')';
+  row.append(name,value);tip.append(row);
+ }
+ tip.hidden=false;
+ const rect=tip.getBoundingClientRect(),tw=Math.min(w-8,rect.width),th=rect.height;
+ tip.style.left=P.clamp(xx+12+tw<=w-4?xx+12:xx-12-tw,4,Math.max(4,w-tw-4))+'px';
+ tip.style.top=P.clamp(pointer.y+12+th<=h-4?pointer.y+12:pointer.y-12-th,4,Math.max(4,h-th-4))+'px';
+}
+function bindPlotHover(id,draw){
+ const canvas=$(id);
+ canvas.onpointermove=e=>{if(!model)return;const r=canvas.getBoundingClientRect();plotHover[id]={x:e.clientX-r.left,y:e.clientY-r.top};draw(model.state(t));};
+ canvas.onpointerleave=canvas.onpointercancel=()=>{plotHover[id]=null;$(id+'-tooltip').hidden=true;if(model)draw(model.state(t));};
+}
 const energySeries=[['kinetic','#1671c9',a=>a.kinetic],['potential','#db8e27',a=>a.potential],['total','#168b76',a=>a.kinetic+a.potential]];
 function energyFormat(n){return (Math.abs(n)<1e-10?'0':Math.abs(n)<.001?n.toExponential(2):Number(n.toFixed(3)).toString())+' J';}
 function drawGraph(s){
@@ -177,6 +208,7 @@ function drawGraph(s){
  text(c,'时间 / s',Math.max(L,w-82),12);
  for(const [key,color,value] of energySeries){c.beginPath();samples.forEach((a,i)=>{const x=X(a.t),y=Y(value(a));i?c.lineTo(x,y):c.moveTo(x,y);});c.strokeStyle=color;c.lineWidth=2;c.setLineDash(key==='total'?[5,4]:[]);c.stroke();c.setLineDash([]);$(key).textContent=energyFormat(value(s));}
  line(c,X(t),T,X(t),h-B,'#718499',1,[3,4]);for(const [,color,value] of energySeries){c.beginPath();c.arc(X(t),Y(value(s)),3.5,0,Math.PI*2);c.fillStyle=color;c.fill();}
+ drawPlotHover('graph',c,w,h,L,T,W,H,X,Y,energySeries.map(([key,color,value])=>[energyNames[key],color,value]),'J');
 }
 function motionSeries(){
  const type=$('motion-type').value||'v';
@@ -202,6 +234,7 @@ function drawMotion(s){
  if(id==='cart'&&type==='v')for(const q of model.cart.valid){c.beginPath();c.arc(X(q.t),Y(q.v),2.5,0,Math.PI*2);c.fillStyle='#d17824';c.fill();}
  line(c,X(t),T,X(t),h-B,'#718499',1,[3,4]);$('motion-values').replaceChildren();
  for(const [label,color,value] of series){c.beginPath();c.arc(X(t),Y(value(s)),4,0,Math.PI*2);c.fillStyle=color;c.fill();const span=document.createElement('span');span.style.color=color;span.textContent=label+' '+format(value(s))+' '+unit;$('motion-values').append(span);}
+ drawPlotHover('motion-graph',c,w,h,L,T,W,H,X,Y,series,unit);
  $('motion-caption').textContent=id==='cart'&&type==='v'?'橙色点为模拟测速值；曲线为理论值。':id==='fall'?'规定竖直向下为正方向。':['upper','bounce'].includes(id)?'规定竖直向上为正方向。':'x 水平，y 竖直向上'+(id==='sport'?'，z 横向。':'。');
 }
 function render(){if(!model)return;const s=model.state(t);$('play').textContent=playing?'Ⅱ 暂停':'▶ 播放';$('status').textContent=playing?'播放中':t>=model.duration-1e-8?'仿真结束':t===0?'等待播放':'已暂停';$('time').textContent=format(t)+' s';$('seek').value=Math.round(t/model.duration*10000);drawScene(s);drawGraph(s);drawMotion(s);renderTimeline();}
@@ -209,4 +242,4 @@ function animate(now){if(playing){t=Math.min(model.duration,t+Math.min(.1,Math.m
 $('variant').onchange=rebuild;$('motion-type').onchange=render;$('play').onclick=()=>{if(!playing&&t>=model.duration-1e-8)t=0;playing=!playing;markerPin=null;last=performance.now();render();};
 $('node-prev').onclick=()=>selectMarker(markerIndex-1);$('node-next').onclick=()=>selectMarker(markerIndex+1);$('reset').onclick=()=>jump(0);$('back').onclick=()=>jump(t-1/60);$('forward').onclick=()=>jump(t+1/60);$('seek').oninput=()=>jump(Number($('seek').value)/10000*model.duration);
 for(const key of ['forces','velocity','acceleration','trail'])$(key).onchange=render;
-window.addEventListener('resize',()=>{if(model){buildTimeline();render();}});setExperiment('fall');requestAnimationFrame(animate);
+bindPlotHover('motion-graph',drawMotion);bindPlotHover('graph',drawGraph);window.addEventListener('resize',()=>{if(model){plotHover['motion-graph']=null;plotHover.graph=null;buildTimeline();render();}});setExperiment('fall');requestAnimationFrame(animate);

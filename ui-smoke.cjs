@@ -4,7 +4,7 @@ const ctx=new Proxy({measureText(s){return {width:String(s).length*6};}},{get(t,
 class El{
  constructor(tag='div'){this.tagName=tag;this.children=[];this.style={};this.hidden=false;this.value='';this.checked=false;this.textContent='';}
  append(...els){this.children.push(...els);} replaceChildren(...els){this.children=[...els];}
- setAttribute(){} getBoundingClientRect(){return {width:640,height:380};} getContext(){return ctx;}
+ setAttribute(){} getBoundingClientRect(){return {width:640,height:380,left:0,top:0};} getContext(){return ctx;}
 }
 const html=fs.readFileSync('index.html','utf8'),els=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new El()]));
 for(const removed of ['实验设置','公式推演','经典题目','知识点新增','实时物理数据','公式板','计算结果'])assert.ok(!html.includes(removed));
@@ -16,6 +16,14 @@ assert.equal(els['exp-title'].textContent,'自由落体');els.play.onclick();for
 assert.ok(html.includes('<option value="1" selected>1×'));
 assert.ok(html.indexOf('id="conditions"')<html.indexOf('class="workspace"'));
 assert.ok(html.indexOf('id="timeline-markers"')>html.indexOf('id="seek"'));assert.ok(html.indexOf('id="node-detail"')<html.indexOf('class="side-panels"'));
+// Hover at t=1.0 s in the default 2 s free-fall model. The current simulation time must not move.
+const motionGraph=els['motion-graph'],motionTip=els['motion-graph-tooltip'];
+motionGraph.onpointermove({clientX:49+(640-49-13)/2,clientY:160});
+assert.equal(motionTip.hidden,false);assert.equal(motionTip.children[0].children[1].textContent,'(1.00 s, 10.00 m/s)');assert.equal(els.time.textContent,'0.00 s');
+els['motion-type'].value='s';els['motion-type'].onchange();assert.equal(motionTip.children[0].children[1].textContent,'(1.00 s, 5.00 m)');
+els['motion-type'].value='a';els['motion-type'].onchange();assert.equal(motionTip.children[0].children[1].textContent,'(1.00 s, 10.00 m/s²)');
+motionGraph.onpointerleave();assert.equal(motionTip.hidden,true);els['motion-type'].value='v';els['motion-type'].onchange();
+els.graph.onpointermove({clientX:65+(640-65-16)/2,clientY:160});assert.equal(els['graph-tooltip'].children.length,3);assert.equal(els['graph-tooltip'].children[0].children[1].textContent,'(1.00 s, 50.00 J)');els.graph.onpointerleave();
 const findInput=label=>els.conditions.children.find(e=>e.children[0].textContent===label).children[1].children[0];
 const heightInput=findInput('释放高度'),intervalInput=findInput('时间间隔');
 assert.equal(heightInput.value,'20');assert.equal(els.duration.textContent,'2.00 s');assert.equal(intervalInput.value,'5');assert.equal(els['interval-body'].children.length,1);assert.equal(els['timeline-markers'].children.length,2);assert.equal(els['node-label'].textContent,'释放');els['timeline-markers'].children[1].onclick();assert.equal(els.time.textContent,'2.00 s');assert.equal(els['node-label'].textContent,'到达地面');assert.match(els['node-detail'].textContent,/末段不足 5 s/);els['node-prev'].onclick();assert.equal(els.time.textContent,'0.00 s');

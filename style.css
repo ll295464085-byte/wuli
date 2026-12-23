@@ -52,3 +52,12 @@
 .node-formula{margin:4px 0;color:#215e9d;font-weight:600;font-size:13px;overflow-wrap:anywhere}
 .node-assumption{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
 @media(max-width:600px){.node-caption{display:none}.leading-caption,.trailing-caption{display:block}.timeline-markers{height:35px}.node-heading .spacer{display:none}.node-heading button{padding:4px 6px}}
+
+/* V0.6.4: hover readout in the plot itself, without moving playback. */
+.plot-wrap{position:relative;min-width:0;margin:0 8px}
+.energy .plot-wrap{margin:0 14px 7px}
+.motion .plot-wrap canvas,.energy .plot-wrap canvas{padding:0;cursor:crosshair;touch-action:pan-y}
+.plot-tooltip{position:absolute;z-index:3;pointer-events:none;max-width:calc(100% - 8px);width:max-content;padding:7px 9px;background:rgba(255,255,255,.97);border:1px solid #b6cbe0;border-radius:6px;box-shadow:0 3px 12px #294d7324;font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums;color:#18324a}
+.plot-tooltip>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px}
+.plot-tooltip-name{font-weight:650;white-space:nowrap}
+.plot-tooltip-value{white-space:nowrap}
