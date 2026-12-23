@@ -32,7 +32,7 @@ function fall(p){
  const interval=equalTime?p.timeStep:p.distanceStep,extent=equalTime?duration:h;
  const formula=equalTime?'Δsₙ = ½gΔt²(2n−1)':'Δtₙ = √(2Δs/g)(√n−√(n−1))',
  note=equalTime?'连续完整等时段的位移比为 1:3:5:…；累计位移比为 1:4:9:…。':'连续完整等距段的时间比为 1:(√2−1):(√3−√2):…；累计时间比为 1:√2:√3:…。';
- const markers=[mk(0,'释放','从静止释放，只有重力。'+note,formula)],rows=[],divisions=[];
+ const markers=[mk(0,'释放','从静止释放，只有重力。'+note,'v = gt；s = ½gt²；'+formula)],rows=[],divisions=[];
  const count=Math.ceil(extent/interval-1e-10),base=equalTime?g*interval**2/2:Math.sqrt(2*interval/g);
  let previousT=0,previousS=0;
  for(let i=1;i<=count;i++){
@@ -40,10 +40,10 @@ function fall(p){
   const partial=endpoint-(i-1)*interval<interval-1e-9,dt=time-previousT,ds=distance-previousS;
   divisions.push({t:time,y:Math.max(0,h-distance),distance,dt,ds,partial});
   rows.push([i+(partial?'（不足一段）':''),...(equalTime?[dt.toFixed(3),ds.toFixed(3),Number((ds/base).toFixed(4))]:[ds.toFixed(3),dt.toFixed(3),Number((dt/base).toFixed(4))])]);
-  if(i<count)markers.push(mk(time,(equalTime?'等时':'等距')+'第 '+i+' 段末',note,formula));
+  if(i<count)markers.push(mk(time,(equalTime?'等时':'等距')+'第 '+i+' 段末','本段用时 '+dt.toFixed(3)+' s，位移 '+ds.toFixed(3)+' m。'+note,formula));
   previousT=time;previousS=distance;
  }
- markers.push(mk(duration,'到达地面','末段不足设定间隔时单独标记，不参与完整等间隔比例规律。',formula+'；v = √(2gh)'));
+ markers.push(mk(duration,'到达地面','落地用时 '+duration.toFixed(3)+' s，落地速率 '+(g*duration).toFixed(3)+' m/s。'+(divisions.at(-1)?.partial?'末段不足 '+interval+(equalTime?' s':' m')+'，不参与完整等间隔比例规律。':'最后一段为完整等间隔。'), 't = √(2h/g)；v = √(2gh)'));
  return {duration:Math.max(duration,.0001),state,markers,bounds:{xmin:-1,xmax:1,ymin:0,ymax:Math.max(h,1)},division:equalTime?'time':'distance',interval,divisions,tables:[table(equalTime?['段','用时/s','本段位移/m','位移比']:['段','本段位移/m','用时/s','时间比'],rows,note+' 末段不足设定间隔时单独标记。')]};
 }
 function bounce(p){const {h,g,m}=p,e=p.loss==='energy'?Math.sqrt(p.percent/100):p.percent/100,N=Math.round(p.n),first=rootTime(h,0,g),v0=g*first,segments=[],rows=[],markers=[mk(0,'释放','静止下落。','v = gt')];

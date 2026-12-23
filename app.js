@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),P=Physics,colors={重力:'#dc5159',绳拉力:'#8a57ce',轨道支持力:'#8a57ce',杆作用力:'#8a57ce',管壁作用力:'#8a57ce',外管壁作用力:'#7653c7',内管壁作用力:'#148a91',支持力:'#8a57ce',摩擦力:'#b07535','静摩擦力（平衡）':'#b07535',速度:'#168b76',加速度:'#d58b23'};
-let id='fall',params,model,t=0,playing=false,last=0,samples=[];
+let id='fall',params,model,t=0,playing=false,last=0,samples=[],markerGroups=[],markerIndex=-1,markerPin=null;
 const icons={cart:'▣',fall:'↓',upper:'↑',bounce:'↟',projectile:'⌒',slope:'∠',sport:'◇',circle:'◯'};
 const variants={
  cart:[...['tape','gate','flash'].flatMap((device,i)=>[['槽码牵引',{drive:'pulley',device}],['斜面加速',{drive:'incline',device}],['水平匀速',{drive:'coast',device,v:1,mu:0}],['摩擦减速',{drive:'coast',device,v:1.5,mu:.1}]].map(([label,p])=>[['纸带','光电门','频闪'][i]+' · '+label,p]))],
@@ -14,16 +14,6 @@ const variants={
 };
 function setExperiment(key){id=key;const d=P.definitions[id];$('exp-title').textContent=d.name;$('variant').replaceChildren();variants[id].forEach(([label],i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=label;$('variant').append(o);});$('variant').value='0';$('variant-wrap').hidden=variants[id].length<=1;renderNav();rebuild();}
 function renderNav(){$('experiments').replaceChildren();let group='';for(const [key,d] of Object.entries(P.definitions)){if(d.group!==group){group=d.group;const h=document.createElement('div');h.className='nav-group';h.textContent=group;$('experiments').append(h);}const b=document.createElement('button');b.className='nav-item'+(key===id?' active':'');b.innerHTML='<span class="nav-icon">'+icons[key]+'</span><span>'+d.name+'</span>';b.setAttribute('aria-current',key===id?'page':'false');b.onclick=()=>setExperiment(key);$('experiments').append(b);}}
-const knowledge={
- cart:['匀变速直线运动：v = v₀ + at，s = v₀t + ½at²。','v-t 图像的斜率是加速度，曲线与时间轴之间的有向面积是位移。','纸带/频闪：等时间记录位置，中心差分求瞬时速度；光电门：v ≈ 遮光片宽度 ÷ 遮光时间。','牛顿第二定律：沿轨道合力决定加速度。'],
- fall:['自由落体是初速度为零、仅受重力的匀加速直线运动。取向下为正：v = gt，s = ½gt²，v² = 2gs。','完整等时间间隔：连续位移比 1:3:5:7:…，累计位移比 1:4:9:16:…。','完整等位移间隔：连续用时比 1:(√2−1):(√3−√2):…，累计时间比 1:√2:√3:…。','末段不足设定间隔时不属于完整等时间或等位移段。'],
- upper:['取竖直向上为正：v = v₀ − gt，y = h + v₀t − ½gt²。','到达最高点时 v = 0，但加速度仍为 −g；上升时间为 v₀/g。','回到原高度的速度大小相同、方向相反；忽略阻力时机械能守恒。'],
- bounce:['碰撞瞬间速度方向反转，恢复系数 e = 碰后速率 ÷ 碰前速率。','动能保留比例为 e²；相邻反弹高度比为 e²，腾空时间比为 e。','碰撞间仅受重力；机械能在飞行阶段守恒，在非弹性碰撞时减少。'],
- projectile:['水平分运动为匀速直线运动；竖直分运动为匀变速运动。','vₓ = v₀cosα，vᵧ = v₀sinα − gt。水平速度不变，竖直速度随时间线性变化。','轨迹为抛物线（非零水平速度）；斜上抛最高点处竖直速度为零。'],
- slope:['到斜面的垂直距离 d = (y − x tanβ)cosβ。','垂距最大时法向速度为零（若极值位于飞行区间内）；垂直撞击时切向速度 vₓcosβ + vᵧsinβ = 0。','斜面改变触地条件，但飞行期间的重力加速度不变。'],
- sport:['三维运动可分解为 x、z 两个水平分运动与 y 竖直分运动。','水平速度分量保持不变，竖直速度分量随时间线性变化。','过网判据：球底高度高于网顶；球与网有接触时结束理想弹道。'],
- circle:['向心加速度 aₙ = v²/r，向心力是合力的径向分量，并非额外的力。','从最低点出发：v² = v₀² − 2gr(1−cosθ)，径向约束力 F = m(v²/r + gcosθ)。','轻绳/单侧内轨最高点临界速度为 √(gr)，最低点临界初速度 √(5gr)。','轻杆/双侧管套可提供双向径向力，最低点初速度需大于 √(4gr) 才能在有限时间完成整圈。']
-};
 function unitSpec(key,unit){
  if(key==='mu')return [100,'%'];
  if(key==='flight')return [1000,'ms'];
@@ -51,12 +41,9 @@ function renderConditions(){
  }
  $('assumption').textContent=P.definitions[id].assumption;
  $('energy-scope').textContent=id==='cart'?'仅小车 · 初始高度为势能零点':id==='sport'?'台面 / 场地为势能零点':id==='slope'?'斜面原点高度为势能零点':'地面 / 最低点为势能零点';
- $('knowledge').replaceChildren();for(const item of knowledge[id]){const li=document.createElement('li');li.textContent=item;$('knowledge').append(li);}
 }
 function renderFallData(){
- const panel=$('interval-panel'),current=$('knowledge-current');panel.hidden=id!=='fall';current.hidden=id!=='fall';if(id!=='fall'){current.textContent='';return;}
- const end=model.state(model.duration),isTime=params.division==='time',interval=isTime?params.timeStep:params.distanceStep,extent=isTime?model.duration:params.h;
- current.textContent='当前模型：落地时间 '+format(model.duration)+' s，落地速率 '+format(Math.abs(end.vy))+' m/s。'+(extent<interval-1e-9?'实际'+(isTime?'下落时间':'位移')+'不足 '+interval+(isTime?' s':' m')+'，没有完整等间隔段。':'');
+ const panel=$('interval-panel');panel.hidden=id!=='fall';if(id!=='fall')return;
  const data=model.tables[0],head=$('interval-head'),body=$('interval-body');head.replaceChildren();body.replaceChildren();
  const hr=document.createElement('tr');for(const a of data.headers){const th=document.createElement('th');th.textContent=a;hr.append(th);}head.append(hr);
  // Keep very large simulations responsive while retaining all underlying interval calculations.
@@ -64,12 +51,46 @@ function renderFallData(){
  for(const r of visible){const tr=document.createElement('tr');for(const a of r){const td=document.createElement('td');td.textContent=String(a);tr.append(td);}body.append(tr);}
  $('interval-note').textContent=data.note+(data.rows.length>200?' 表格展示首尾各100段，共 '+data.rows.length+' 段。':'');
 }
-function buildModel(){playing=false;t=0;model=P.create(id,params);const times=Array.from({length:241},(_,i)=>model.duration*i/240);
+function buildTimeline(){
+ const track=$('timeline-markers');track.replaceChildren();markerGroups=[];markerIndex=-1;
+ const width=Math.max(1,track.getBoundingClientRect().width-16),gap=Math.min(.25,26/width);
+ const markers=model.markers;
+ for(let i=0;i<markers.length;i++){
+  const x=P.clamp(markers[i].t/model.duration,0,1),previous=markerGroups.at(-1);
+  if(previous&&x-previous.x<gap){previous.last=i;continue;}
+  markerGroups.push({x,first:i,last:i});
+ }
+ for(const [position,group] of markerGroups.entries()){
+  const m=markers[group.first],button=document.createElement('button'),dot=document.createElement('span'),caption=document.createElement('span'),count=group.last-group.first+1;
+  button.type='button';button.className='timeline-node';button.style.left=(group.x*100)+'%';button.setAttribute('aria-label',format(m.t)+' s '+m.label+(count>1?'，此处共 '+count+' 个节点':''));
+  button.title=format(m.t)+' s · '+m.label+(count>1?'（另有 '+(count-1)+' 个相邻节点）':'');
+  dot.className='node-dot';dot.textContent=count>1?String(count):'';
+  caption.className='node-caption';caption.textContent=count>1?count+' 个节点':m.label;
+  const before=position>0?(group.x-markerGroups[position-1].x)*width:Infinity,after=position+1<markerGroups.length?(markerGroups[position+1].x-group.x)*width:Infinity;
+  if(Math.min(before,after)<Math.max(86,caption.textContent.length*12+14))caption.className+=' compact-caption';
+  if(group.x<.04)caption.className+=' leading-caption';if(group.x>.96)caption.className+=' trailing-caption';
+  button.append(dot,caption);button.onclick=()=>selectMarker(group.first);group.button=button;track.append(button);
+ }
+ renderTimeline();
+}
+function selectMarker(i){if(!model||!model.markers.length)return;markerPin=P.clamp(i,0,model.markers.length-1);playing=false;t=P.clamp(model.markers[markerPin].t,0,model.duration);render();}
+function renderTimeline(){
+ const list=model.markers;if(!list.length)return;
+ // Use the most recent event passed; when explicitly clicked, preserve that exact node.
+ let lo=0,hi=list.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].t<=t+1e-8)lo=mid+1;else hi=mid;}
+ const i=markerPin===null?Math.max(0,lo-1):markerPin;if(i===markerIndex)return;
+ markerIndex=i;const m=list[i];$('node-time').textContent=format(m.t)+' s';$('node-label').textContent=m.label;
+ $('node-detail').textContent=m.detail;$('node-formula').textContent=m.formula;
+ $('node-prev').disabled=i===0;$('node-next').disabled=i===list.length-1;
+ for(const group of markerGroups){const selected=i>=group.first&&i<=group.last;group.button.className='timeline-node'+(selected?' active':'');group.button.setAttribute('aria-pressed',String(selected));}
+}
+function buildModel(){playing=false;t=0;markerPin=null;model=P.create(id,params);const times=Array.from({length:241},(_,i)=>model.duration*i/240);
  if(id==='bounce')for(const e of model.markers.filter(e=>/次反弹$|碰撞后停稳/.test(e.label)))times.push(Math.max(0,e.t-1e-7),e.t);
- samples=times.sort((a,b)=>a-b).map(tt=>model.state(tt));$('duration').textContent=model.duration.toFixed(2)+' s';renderFallData();render();
+ samples=times.sort((a,b)=>a-b).map(tt=>model.state(tt));$('duration').textContent=model.duration.toFixed(2)+' s';renderFallData();buildTimeline();render();
 }
 function rebuild(){params={...P.defaults(id),...variants[id][Number($('variant').value)||0][1],g:10};$('parameter-status').textContent='';renderConditions();buildModel();}
-function jump(value){playing=false;t=P.clamp(value,0,model.duration);render();}
+function jump(value){playing=false;markerPin=null;t=P.clamp(value,0,model.duration);render();}
 function showForces(){return $('forces').checked;}
 function showVelocity(){return $('velocity').checked;}
 function format(n){return (Math.abs(n)<0.0005?0:n).toFixed(2);}
@@ -182,9 +203,9 @@ function drawMotion(s){
  for(const [label,color,value] of series){c.beginPath();c.arc(X(t),Y(value(s)),4,0,Math.PI*2);c.fillStyle=color;c.fill();const span=document.createElement('span');span.style.color=color;span.textContent=label+' '+format(value(s))+' '+unit;$('motion-values').append(span);}
  $('motion-caption').textContent=id==='cart'&&type==='v'?'橙色点为模拟测速值；曲线为理论值。':id==='fall'?'规定竖直向下为正方向。':['upper','bounce'].includes(id)?'规定竖直向上为正方向。':'x 水平，y 竖直向上'+(id==='sport'?'，z 横向。':'。');
 }
-function render(){if(!model)return;const s=model.state(t);$('play').textContent=playing?'Ⅱ 暂停':'▶ 播放';$('status').textContent=playing?'播放中':t>=model.duration-1e-8?'仿真结束':t===0?'等待播放':'已暂停';$('time').textContent=format(t)+' s';$('seek').value=Math.round(t/model.duration*10000);drawScene(s);drawGraph(s);drawMotion(s);}
+function render(){if(!model)return;const s=model.state(t);$('play').textContent=playing?'Ⅱ 暂停':'▶ 播放';$('status').textContent=playing?'播放中':t>=model.duration-1e-8?'仿真结束':t===0?'等待播放':'已暂停';$('time').textContent=format(t)+' s';$('seek').value=Math.round(t/model.duration*10000);drawScene(s);drawGraph(s);drawMotion(s);renderTimeline();}
 function animate(now){if(playing){t=Math.min(model.duration,t+Math.min(.1,Math.max(0,(now-last)/1000))*Number($('speed').value));if(t>=model.duration-1e-8)playing=false;render();}last=now;requestAnimationFrame(animate);}
-$('variant').onchange=rebuild;$('motion-type').onchange=render;$('play').onclick=()=>{if(!playing&&t>=model.duration-1e-8)t=0;playing=!playing;last=performance.now();render();};
-$('reset').onclick=()=>jump(0);$('back').onclick=()=>jump(t-1/60);$('forward').onclick=()=>jump(t+1/60);$('seek').oninput=()=>jump(Number($('seek').value)/10000*model.duration);
+$('variant').onchange=rebuild;$('motion-type').onchange=render;$('play').onclick=()=>{if(!playing&&t>=model.duration-1e-8)t=0;playing=!playing;markerPin=null;last=performance.now();render();};
+$('node-prev').onclick=()=>selectMarker(markerIndex-1);$('node-next').onclick=()=>selectMarker(markerIndex+1);$('reset').onclick=()=>jump(0);$('back').onclick=()=>jump(t-1/60);$('forward').onclick=()=>jump(t+1/60);$('seek').oninput=()=>jump(Number($('seek').value)/10000*model.duration);
 for(const key of ['forces','velocity','acceleration','trail'])$(key).onchange=render;
-window.addEventListener('resize',render);setExperiment('fall');requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{if(model){buildTimeline();render();}});setExperiment('fall');requestAnimationFrame(animate);
