@@ -10,6 +10,8 @@ const grp={
 };
 const opt=(key,label,items,initial)=>[key,label,'',null,null,null,initial,items];
 const definitions={
+ cart:{name:'小车速度—时间实验',category:'力学实验',description:'搭建小车、滑轮与纸带实验，测量瞬时速度、描绘速度—时间图像并求加速度。',params:[opt('device','测量方式',[['tape','打点计时器与纸带'],['gate','光电门与遮光片'],['flash','频闪照相']],'tape'),opt('drive','实验变式',[['pulley','水平轨道 · 槽码牵引'],['incline','下倾斜面 · 重力分力'],['coast','水平轨道 · 匀速/摩擦减速']],'pulley'),['length','轨道有效长度','m',.5,3,.1,2],['m','小车质量','kg',.1,2,.05,.5],['load','悬挂槽码质量','kg',.01,.3,.01,.05],['mu','动摩擦因数','',0,.3,.01,0],['theta','斜面倾角','°',1,30,1,8],['v','初速度','m/s',0,2,.05,0],grp.g,['frequency','打点/频闪频率','Hz',10,100,10,50],['stride','每几个间隔取一个计数点','个',1,10,1,5],['flag','遮光片宽度','mm',2,30,1,10]],formula:'vₙ ≈ (xₙ₊₁ − xₙ₋₁)/(2T)；a = Δv/Δt',assumption:'小车及槽码视为质点，轻绳与轻滑轮；槽码有足够下降距离。动摩擦力恒定；若不能启动则保持静止。纸带点位/光电门时间为理想模拟测量数据，不是实测。',group:'力学实验'},
+
  fall:{name:'自由落体',category:'直线运动',description:'选择等时或等距模式，分别观察自由落体的比例规律。',params:[opt('division','讲解模式',[['time','等时：相等时间的位移比'],['distance','等距：相等位移的时间比']],'time'),['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,['n','等分段数','段',2,8,1,5]],formula:'s = ½gt²；v = gt',assumption:'静止释放，忽略空气阻力；落地结束。',group:'直线运动'},
  upper:{name:'竖直上抛',category:'直线运动',description:'观察上升、最高点、返回原高度和落地时刻。',params:[grp.h,grp.v,grp.m,grp.g],formula:'y = h + v₀t − ½gt²；v = v₀ − gt',assumption:'忽略空气阻力；重力始终竖直向下，最高点速度为零但加速度不为零。',group:'直线运动'},
  bounce:{name:'落地与反弹',category:'直线运动',description:'自定义反弹损失，比较每次反弹的速度、高度、时间和路程。',params:[['h','释放高度','m',.1,40,.1,20],grp.m,grp.g,opt('loss','反弹保留比例依据',[['speed','速度大小'],['energy','动能']],'speed'),['percent','每次保留比例','%',0,100,1,80],['n','观测反弹次数','次',1,10,1,5]],formula:'e = v后/v前；K后/K前 = e²；Hₙ = H₀e²ⁿ',assumption:'地面固定；碰撞视作瞬时，统一恢复系数；碰撞瞬间不绘制有限接触力，停稳后支持力等于重力。',group:'直线运动'},
@@ -103,6 +105,36 @@ function circle(p){const {r,v,m,g}=p,type=p.constraint||'string',uni=type==='str
  return {duration,state,markers,bounds:{xmin:-r,xmax:r,ymin:0,ymax:2*r},circle:{type,crit},tables:[circleTable(q,crit,g,r)]};
 }
 function circleTable(q,crit,g,r){return table(['临界条件','最低点速度','解释'],[['90° 临界',Math.sqrt(2*g*r).toFixed(4)+' m/s','绳/内轨在侧点 v=0、F=0'],['最高点临界',Math.sqrt(crit*g*r).toFixed(4)+' m/s',crit===5?'最高点 F=0、v=√gr；可过顶':'理论极限 v顶=0；严格完成整圈需 v₀>√(4gr)'],['当前 v₀²/(gr)',q.toFixed(4),crit===5?(q<2?'90°前转折':Math.abs(q-2)<1e-9?'90°临界转折':q<5-1e-9?'90°后脱离': '可完成圆周'):(q<4-1e-9?'转折不脱轨':Math.abs(q-4)<1e-9?'渐近最高点':'可完成圆周')]],'约束力正值朝圆心，负值背离圆心；向心力不是额外的一种力。');}
-function create(id,p){p={...defaults(id),...p};if(id==='fall')return fall(p);if(id==='bounce')return bounce(p);if(id==='upper'||id==='projectile'||id==='slope')return projectile(id==='upper'?{...p,angle:90}:p,id==='slope');if(id==='sport')return sport(p);if(id==='circle')return circle(p);throw Error('未知模型');}
+function cart(p){
+ const {m,load,mu,g,length,v:v0}=p,b=p.drive==='incline'?rad(p.theta):0,normal=m*g*Math.cos(b),pull=p.drive==='pulley'?load*g:p.drive==='incline'?m*g*Math.sin(b):0,friction=mu*normal,effectiveMass=p.drive==='pulley'?m+load:m;
+ const a=(pull-friction)/effectiveMass,stuck=v0===0&&a<=0,acc=stuck?0:a,limit=acc<0?v0/(-acc):Infinity;
+ function timeAt(x){if(stuck||x<0)return NaN;if(Math.abs(acc)<1e-12)return v0>0?x/v0:NaN;const d=v0*v0+2*acc*x;return d>=0?2*x/(v0+Math.sqrt(d)||1):NaN;}
+ const travel=Math.min(length,acc<0?v0*v0/(-2*acc):length),trackTime=timeAt(travel),duration=stuck?1:Math.max(.001,Math.min(Number.isFinite(trackTime)?trackTime:limit,limit,12));
+ const actualTravel=stuck?0:Math.max(0,v0*duration+acc*duration*duration/2);
+ const c=Math.cos(b),sn=Math.sin(b),tension=p.drive==='pulley'?load*(g-acc):0;
+ const state=t=>{t=clamp(t,0,duration);const x=stuck?0:Math.max(0,v0*t+acc*t*t/2),v=stuck?0:Math.max(0,v0+acc*t),f=stuck?pull:friction;
+ const forces=[{name:'重力',x:0,y:-m*g},{name:'支持力',x:normal*sn,y:normal*c}];
+ if(p.drive==='pulley')forces.push({name:'绳拉力',x:stuck?pull:tension,y:0});
+ forces.push({name:stuck?'静摩擦力（平衡）':'摩擦力',x:-f*c,y:f*sn});
+ return {t,x:x*c,y:-x*sn,vx:v*c,vy:-v*sn,ax:acc*c,ay:-acc*sn,along:x,vAlong:v,aAlong:acc,forces,kinetic:m*v*v/2,potential:-m*g*x*sn};};
+ const interval=Math.round(p.stride)/p.frequency,raw=[],points=[],rows=[],markers=[mk(0,stuck?'小车未启动':'释放小车',stuck?'牵引分力不足以克服模型中的摩擦，小车保持静止。':'先启动计时装置，再释放小车；相同时间间隔记录位置。','ΣF=ma')];
+ if(p.device==='gate'){
+  const width=p.flag/1000;
+  if(actualTravel>width*2)for(let i=1;i<=4;i++){const x=actualTravel*i/5,ta=timeAt(x-width/2),tb=timeAt(x+width/2);if(Number.isFinite(ta)&&Number.isFinite(tb)&&tb>ta&&tb<=duration+1e-8){const t=(ta+tb)/2,v=width/(tb-ta);points.push({t,x,v,dt:tb-ta});rows.push([i,x.toFixed(3),ta.toFixed(4),tb.toFixed(4),(tb-ta).toFixed(4),v.toFixed(3)]);markers.push(mk(t,'光电门 '+i,'遮光宽度与经过时间的比值近似该位置的速度，时间取遮光过程的中点。','v ≈ d/Δt'));}}
+ }else{
+  for(let i=0;i<=Math.min(1200,Math.floor(duration*p.frequency+1e-8));i++){const t=i/p.frequency,x=state(t).along;raw.push({t,x,major:i%Math.round(p.stride)===0});}
+  const major=raw.filter(d=>d.major);
+  for(let i=0;i<major.length;i++){const q=major[i],v=i>0&&i<major.length-1?(major[i+1].x-major[i-1].x)/(2*interval):null;points.push({...q,v});rows.push([i,q.t.toFixed(3),q.x.toFixed(4),i===0?'—':(q.x-major[i-1].x).toFixed(4),v===null?'—':v.toFixed(3)]);}
+  if(major.length>2){const q=major[Math.floor(major.length/2)];markers.push(mk(q.t,'计数点瞬时速度','用前后相邻计数点的总位移除以两段时间，中间时刻的速度在匀变速模型中可精确得到。','vₙ ≈ (xₙ₊₁−xₙ₋₁)/(2T)'));}
+ }
+ const valid=points.filter(d=>d.v!==null),avg=arr=>arr.reduce((s,x)=>s+x,0)/Math.max(1,arr.length),mt=avg(valid.map(q=>q.t)),mv=avg(valid.map(q=>q.v)),den=valid.reduce((s,q)=>s+(q.t-mt)**2,0),fit=valid.length>=2&&den>0?valid.reduce((s,q)=>s+(q.t-mt)*(q.v-mv),0)/den:null;
+ const fitIntercept=fit===null?null:mv-fit*mt,major=points.filter(q=>q.major),diff=[];
+ if(p.device!=='gate'&&major.length>=7){for(let i=0;i+6<major.length;i+=3){const x=major;diff.push(((x[i+6].x-x[i+3].x)-(x[i+3].x-x[i].x))/(9*interval*interval));}}
+ const endLabel=stuck?'观测结束：静止':acc<0&&Math.abs(duration-limit)<1e-6?'小车停下':actualTravel>=length-1e-6?'到达轨道末端':'观测结束';
+ markers.push(mk(duration,endLabel,'读取测量数据并拟合 v-t 图像，用斜率计算加速度。','a = Δv/Δt'));
+ const note=p.device==='gate'?'每个光电门利用遮光片宽度 ÷ 遮光时间测速度。':'原始相邻点时间间隔 '+(1/p.frequency).toFixed(3)+' s；相邻计数点 T = '+interval.toFixed(3)+' s。端点无双侧数据，不填写中心差分速度。';
+ return {duration,state,markers:markers.sort((a,b)=>a.t-b.t),bounds:{xmin:0,xmax:length*c,ymin:-length*sn,ymax:1},cart:{a:acc,b,actualTravel,raw,points,valid,fit,fitIntercept,interval,diff,width:p.flag/1000,stuck,drive:p.drive,device:p.device},tables:[table(p.device==='gate'?['门号','沿轨位移/m','入门/s','出门/s','遮光时间/s','速度/(m/s)']:['计数点','时间/s','沿轨位移/m','本段位移/m','中心差分速度/(m/s)'],rows,note+' 数据为理想模拟。'),table(['分析项目','结果'],[['理论加速度',acc.toFixed(4)+' m/s²'],['拟合加速度',fit===null?'有效速度点不足':fit.toFixed(4)+' m/s²'],['拟合初速度',fitIntercept===null?'—':fitIntercept.toFixed(4)+' m/s'],['逐差法加速度',diff.length?avg(diff).toFixed(4)+' m/s²':'仅适用于至少七个等时计数点']], '拟合采用最小二乘直线；逐差法取前后三个连续相等时间段的位移和之差除以 9T²。')]};
+}
+function create(id,p){p={...defaults(id),...p};if(id==='cart')return cart(p);if(id==='fall')return fall(p);if(id==='bounce')return bounce(p);if(id==='upper'||id==='projectile'||id==='slope')return projectile(id==='upper'?{...p,angle:90}:p,id==='slope');if(id==='sport')return sport(p);if(id==='circle')return circle(p);throw Error('未知模型');}
 const api={definitions,defaults,create,clamp};if(typeof module!=='undefined')module.exports=api;else root.Physics=api;
 })(globalThis);

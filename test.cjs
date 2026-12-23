@@ -44,3 +44,21 @@ for(const id of Object.keys(P.definitions)){
  }
 }
 console.log('七类课程、参数变体、推演时序及最高点不可达分支通过');
+
+const Practice=require('./practice.js'),MathBoard=require('./mathboard.js');
+for(const drive of ['pulley','incline','coast'])for(const device of ['tape','flash','gate']){
+ const p={...P.defaults('cart'),drive,device,v:drive==='coast'?1:0,mu:0},model=P.create('cart',p),c=model.cart;
+ assert.ok(c.valid.length>=2);near(c.fit,c.a,1e-8);near(c.fitIntercept,p.v,1e-8);
+ for(const t of [0,model.duration*.3,model.duration]){const s=model.state(t);near(s.ax,s.forces.reduce((n,f)=>n+f.x,0)/p.m);near(s.ay,s.forces.reduce((n,f)=>n+f.y,0)/p.m);}
+ if(drive==='pulley')near(c.a,p.load*p.g/(p.m+p.load));
+ if(drive==='incline')near(c.a,p.g*Math.sin(p.theta*Math.PI/180));
+ if(device!=='gate')c.diff.forEach(a=>near(a,c.a,1e-8));
+}
+const dec=P.create('cart',{drive:'coast',v:1.2,mu:.1,g:10});near(dec.duration,1.2);near(dec.state(dec.duration).along,.72);near(dec.state(dec.duration).vAlong,0);
+const stuck=P.create('cart',{drive:'pulley',m:1,load:.01,mu:.3,v:0});assert.ok(stuck.cart.stuck);near(stuck.state(1).along,0);
+for(const id of Object.keys(P.definitions)){
+ const qs=Practice.bank[id];assert.ok(qs.length>=2);for(const q of qs){assert.ok(q.source.startsWith('https://'));const p={...P.defaults(id),...q.params},m=P.create(id,p);assert.ok(m.duration>0);q.fields.forEach(f=>{assert.ok(Number.isFinite(f.answer));assert.ok(Practice.check(f,String(f.answer)));assert.ok(!Practice.check(f,''));assert.ok(!Practice.check(f,String(f.answer+100)));});assert.ok(MathBoard.board(id,p,m,null).html.includes('<math'));}
+}
+assert.ok(MathBoard.board('fall',P.defaults('fall'),P.create('fall',{}),null).html.includes('<mfrac>'));
+assert.ok(MathBoard.board('circle',P.defaults('circle'),P.create('circle',{}),{title:'最高点'}).html.includes('<msqrt>'));
+console.log('小车九种组合、受力、拟合、逐差、减速、静止与八类练习/MathML 测试通过');
