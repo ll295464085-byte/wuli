@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), P=Physics, colors={重力:'#dc5159',绳拉力:'#8a57ce',轨道支持力:'#8a57ce',杆作用力:'#8a57ce',管壁作用力:'#8a57ce',外管壁作用力:'#7653c7',内管壁作用力:'#148a91',支持力:'#8a57ce',速度:'#168b76',加速度:'#d58b23'};
 let id='fall',params,model,t=0,playing=false,last=0,node=0,custom=[],autoMarkers=[],selectedEvent=null;
+let learningMode='free',course=null,courseTime=0,coursePlaying=false,courseIndex=0,courseLocal=0,renderedStep=-1,renderedFormula=-1,spokenStep=-1;
 const presets={
  fall:{h:20,m:2,g:10,n:5,text:'从 20 m 高处静止释放，g=10 m/s²，按选定模式比较五个运动分段。'},
  upper:{h:0,v:10,m:1,g:10,text:'在地面竖直上抛，初速 10 m/s，求最高点、返回时间与速度。'},
@@ -25,12 +26,12 @@ function renderParams(){$('params').replaceChildren();for(const [key,label,unit,
 function renderSpecialPresets(){const box=$('special-presets');box.replaceChildren();const choices=id==='circle'?[['90° 临界',()=>({v:Math.sqrt(2*params.g*params.r)})],['最高点临界',()=>({v:Math.sqrt((['string','track'].includes(params.constraint)?5:4)*params.g*params.r)})],['略低于过顶临界',()=>({v:Math.sqrt((['string','track'].includes(params.constraint)?4.8:3.8)*params.g*params.r)})]]:id==='slope'?[['下坡最大垂距',()=>({h:0,v:10,angle:0,beta:-30,g:10})],['垂直撞击斜面',()=>({h:3.75,v:5,angle:0,beta:45,g:10})]]:id==='sport'?[['成功过网',()=>({sport:'ping',aim:'target',h:.3,flight:.65,targetX:75,targetZ:20,g:9.8})],['擦网顶',()=>({sport:'ping',aim:'free',h:.3,v:5,angle:0,azimuth:0,g:2*(.3-.1525-.02)/(.274**2)})],['撞网',()=>({sport:'ping',aim:'target',h:.1,flight:.15,targetX:75,targetZ:0,g:9.8})]]:[];for(const [label,get] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{params={...params,...get()};$('question').textContent='临界演示：'+label;$('question').hidden=false;renderParams();rebuild();};box.append(b);}}
 function renderTables(){$('tables').replaceChildren();for(const item of model.tables||[]){const wrap=document.createElement('div');wrap.className='result-wrap';const note=document.createElement('p');note.textContent=item.note;wrap.append(note);const sc=document.createElement('div');sc.className='table-scroll';const table=document.createElement('table'),head=document.createElement('thead'),tr=document.createElement('tr');for(const label of item.headers){const th=document.createElement('th');th.textContent=label;tr.append(th);}head.append(tr);table.append(head);const body=document.createElement('tbody');for(const row of item.rows){const r=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=value;r.append(td);}body.append(r);}table.append(body);sc.append(table);wrap.append(sc);$('tables').append(wrap);}}
 function renderMarkers(){model.markers=[...autoMarkers,...custom].sort((a,b)=>a.t-b.t);$('markers').replaceChildren();$('node-links').replaceChildren();$('custom-list').replaceChildren();$('node-count').textContent=model.markers.length+' 个节点';model.markers.forEach((event,i)=>{const b=document.createElement('button');b.className='marker'+(event.custom?' custom-marker':'');b.style.left=(event.t/model.duration*100)+'%';b.title=event.label+' · '+event.t.toFixed(3)+' 秒';b.setAttribute('aria-label',b.title);b.onclick=()=>jump(event.t,event);$('markers').append(b);const link=document.createElement('button');link.textContent=event.label;link.className=event.custom?'custom-link':'';link.onclick=()=>jump(event.t,event);$('node-links').append(link);});custom.forEach(e=>{const r=document.createElement('div');r.className='custom-row';const label=document.createElement('button');label.textContent=e.t.toFixed(3)+' s · '+e.label;label.onclick=()=>jump(e.t,e);const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{custom=custom.filter(x=>x!==e);saveCustom();renderMarkers();render();};r.append(label,del);$('custom-list').append(r);});}
-function rebuild(){$('marker-toast').hidden=true;playing=false;t=0;node=0;selectedEvent=null;model=P.create(id,params);autoMarkers=model.markers.slice();custom=readCustom();$('duration').textContent=model.duration.toFixed(2)+' 秒';$('marker-time').max=model.duration;$('marker-time').value='0';$('marker-message').textContent='';renderMarkers();renderTables();render();}
+function rebuild(){$('marker-toast').hidden=true;playing=false;t=0;node=0;selectedEvent=null;model=P.create(id,params);autoMarkers=model.markers.slice();custom=readCustom();$('duration').textContent=model.duration.toFixed(2)+' 秒';$('marker-time').max=model.duration;$('marker-time').value='0';$('marker-message').textContent='';renderMarkers();renderTables();rebuildCourse();render();}
 $('use-current').onclick=()=>{$('marker-time').value=String(t);};
 $('add-marker').onclick=()=>{playing=false;render();$('marker-time').value=String(t);$('marker-name').value='';$('marker-detail').value='';$('marker-formula').value='';$('marker-message').textContent='';$('marker-dialog').showModal();$('marker-name').focus();};
 for(const key of ['close-marker','cancel-marker'])$(key).onclick=()=>$('marker-dialog').close();
 $('marker-form').onsubmit=e=>{e.preventDefault();const time=+$('marker-time').value,label=$('marker-name').value.trim();if(!Number.isFinite(time)||time<0||time>model.duration+1e-7||!label||custom.length>=50){$('marker-message').textContent='请输入有效时刻与名称（最多50个自定义标记）。';return;}custom.push({t:P.clamp(time,0,model.duration),label,detail:$('marker-detail').value.trim()||'教师自定义知识点。',formula:$('marker-formula').value.trim(),custom:true});const saved=saveCustom();$('marker-name').value='';$('marker-detail').value='';$('marker-formula').value='';$('marker-dialog').close();$('marker-toast').textContent=saved?'已新增知识点：'+label:'标记已添加，但浏览器不允许持久保存。';$('marker-toast').hidden=false;renderMarkers();jump(time,custom.at(-1));};
-function jump(value,event=null){playing=false;selectedEvent=event;t=P.clamp(value,0,model.duration);render();}
+function jump(value,event=null){if(learningMode==='lesson')setLearningMode('free',false);playing=false;selectedEvent=event;t=P.clamp(value,0,model.duration);render();}
 function format(n){return (Math.abs(n)<0.0005?0:n).toFixed(2);}
 function fit(canvas){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return {c,w,h};}
 function line(c,x,y,X,Y,color,width=1,dash=[]){c.beginPath();c.setLineDash(dash);c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);}
@@ -50,15 +51,15 @@ function drawSport(s){
  if($('trail').checked){c.beginPath();for(let i=0;i<=100;i++){const a=model.state(t*i/100),pos=pr(a.x,a.y,a.z);i?c.lineTo(...pos):c.moveTo(...pos);}c.lineWidth=2.5;c.strokeStyle='#276dcc';c.stroke();}
  const [x,y]=pr(s.x,s.y,s.z),[sx,sy]=pr(s.x,0,s.z);line(c,x,y,sx,sy,'#82939f',1,[3,4]);c.beginPath();c.arc(x,y,Math.max(5,Math.min(11,radius*k)),0,Math.PI*2);c.fillStyle='#f3ac32';c.fill();c.strokeStyle='#fff';c.stroke();
  const cap=Math.min(45,w*.10,h*.12),v0=Math.hypot(model.state(0).vx,model.state(0).vy,model.state(0).vz),m=model.state(0).forces[0].y/(-params.g);
- if($('forces').checked)arrow(c,x,y,0,1,colors.重力,'重力 '+(m*params.g).toFixed(3)+' N',cap,w,h);
- if($('velocity').checked)arrow(c,x,y,s.vx+.48*s.vz,-s.vy+.38*s.vz,colors.速度,'速度',cap/Math.max(v0,Math.hypot(s.vx,s.vy,s.vz),1),w,h,-7);
+ if(showForces())arrow(c,x,y,0,1,colors.重力,'重力 '+(m*params.g).toFixed(3)+' N',cap,w,h);
+ if(showVelocity())arrow(c,x,y,s.vx+.48*s.vz,-s.vy+.38*s.vz,colors.速度,'速度',cap/Math.max(v0,Math.hypot(s.vx,s.vy,s.vz),1),w,h,-7);
  if($('acceleration').checked)arrow(c,x,y,0,1,colors.加速度,'加速度',cap,w,h,12);
  text(c,'纵向 x / 横向 z / 高度 y · 斜投影（球体示意放大）',12,h-13);
 }
 function drawScene(s){if(id==='sport'){drawSport(s);return;}const {c,w,h}=fit($('scene')),b=model.bounds,m=params.m,g=params.g,margin=64;
  c.fillStyle='#f7faff';c.fillRect(0,0,w,h);
  const vertical=['fall','upper','bounce'].includes(id),wx=vertical?Math.max(b.ymax*.65,1):Math.max(.3,b.xmax-b.xmin),wy=Math.max(.3,b.ymax-b.ymin);
- const scale=Math.min(Math.max(35,w-margin*2)/wx,Math.max(35,h-margin*2)/wy),cx=vertical?0:(b.xmax+b.xmin)/2,cy=(b.ymax+b.ymin)/2;
+ const zoom=lessonZoom(),scale=Math.min(Math.max(35,w-margin*2)/wx,Math.max(35,h-margin*2)/wy)*zoom,cx=zoom>1?s.x:vertical?0:(b.xmax+b.xmin)/2,cy=zoom>1?s.y:(b.ymax+b.ymin)/2;
  const X=x=>w/2+(x-cx)*scale,Y=y=>h/2-(y-cy)*scale;
  const interval=Math.pow(10,Math.floor(Math.log10(48/scale))),grid=48/scale/interval>5?interval*5:48/scale/interval>2?interval*2:interval;
  const minx=cx-w/(2*scale),maxx=cx+w/(2*scale),miny=cy-h/(2*scale),maxy=cy+h/(2*scale);
@@ -81,8 +82,8 @@ function drawScene(s){if(id==='sport'){drawSport(s);return;}const {c,w,h}=fit($(
  if($('trail').checked){c.beginPath();for(let i=0;i<=120;i++){let a=model.state(t*i/120),x=X(a.x),y=Y(a.y);if(!i)c.moveTo(x,y);else c.lineTo(x,y);}c.lineWidth=3;c.strokeStyle='#6fa8dc';c.stroke();}
  const x=X(s.x),y=Y(s.y);c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.fillStyle='#216dcc';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
  const maxV=id==='circle'?params.v:Math.hypot(params.v||0,Math.sqrt(2*g*Math.max(params.h,0))),maxF=id==='circle'?m*(params.v**2/params.r+g):m*g,cap=Math.min(65,h*.15,w*.13);
- if($('forces').checked)s.forces.forEach((f,i)=>arrow(c,x,y,f.x,-f.y,colors[f.name]||'#8a57ce',f.name+' '+format(Math.hypot(f.x,f.y))+' N',cap/Math.max(maxF,1),w,h,i===0?0:7));
- if($('velocity').checked)arrow(c,x,y,s.vx,-s.vy,colors.速度,'速度',cap/Math.max(maxV,1),w,h,-9);
+ if(showForces())s.forces.forEach((f,i)=>arrow(c,x,y,f.x,-f.y,colors[f.name]||'#8a57ce',f.name+' '+format(Math.hypot(f.x,f.y))+' N',cap/Math.max(maxF,1),w,h,i===0?0:7));
+ if(showVelocity())arrow(c,x,y,s.vx,-s.vy,colors.速度,'速度',cap/Math.max(maxV,1),w,h,-9);
  if($('acceleration').checked)arrow(c,x,y,s.ax,-s.ay,colors.加速度,'加速度',cap/Math.max(maxF/m+g,1),w,h,15);
 }
 function drawGraph(s){const {c,w,h}=fit($('graph')),L=42,R=16,T=12,B=28, W=w-L-R,H=h-T-B;
@@ -101,14 +102,85 @@ function render(){if(!model)return;const s=model.state(t);$('play').textContent=
  if(id==='sport')rows.push(['横向坐标 z',s.z,'m'],['横向速度 vz',s.vz,'m/s']);
  $('data').innerHTML=rows.map(([name,val,unit])=>'<div class="metric"><span>'+name+'</span><strong>'+(val===null?'—':format(val))+'</strong><small>'+unit+'</small></div>').join('');
  $('snapshot-label').textContent=playing?'随时间更新':'暂停观察 · '+format(t)+' s';$('snapshot-title').textContent=event.label;$('snapshot-data').textContent='当前速率 '+format(speed)+' m/s；vx '+format(s.vx)+'，vy '+format(s.vy)+' m/s；高度 '+format(s.y)+' m；动能 '+format(s.kinetic)+' J；'+s.forces.map(f=>f.name+' '+format(Math.hypot(f.x,f.y,f.z||0))+' N').join('；')+(id==='circle'?'；径向约束力 '+format(s.tension||0)+' N':id==='slope'?'；垂距 '+format(s.distance)+' m':id==='sport'?'；横向位置 '+format(s.z)+' m':'');$('snapshot-formula').textContent=formula;
- const items=[];if($('forces').checked)items.push(...s.forces.map(f=>f.name));if($('velocity').checked)items.push('速度');if($('acceleration').checked)items.push('加速度');$('legend').innerHTML=items.map(name=>'<span><i class="dot" style="background:'+colors[name]+'"></i>'+name+'</span>').join('');$('legend').hidden=items.length===0;
- drawScene(s);drawGraph(s);
+ const items=[];if(showForces())items.push(...s.forces.map(f=>f.name));if(showVelocity())items.push('速度');if($('acceleration').checked)items.push('加速度');$('legend').innerHTML=items.map(name=>'<span><i class="dot" style="background:'+colors[name]+'"></i>'+name+'</span>').join('');$('legend').hidden=items.length===0;
+ drawScene(s);drawGraph(s);if(learningMode==='lesson')renderCourse(s);
 }
 $('play').onclick=()=>{if(t>=model.duration-1e-8)t=0;playing=!playing;selectedEvent=null;last=performance.now();render();};
 $('reset').onclick=()=>jump(0);$('back').onclick=()=>jump(t-1/60);$('forward').onclick=()=>jump(t+1/60);$('seek').oninput=()=>jump(+$('seek').value/10000*model.duration);
 $('defaults').onclick=()=>{params=P.defaults(id);$('question').hidden=true;renderParams();rebuild();};
 $('preset').onclick=()=>{const {text,...p}=presets[id];params={...p,...(id==='fall'?{division:params.division}: {})};$('question').hidden=false;$('question').textContent=text;renderParams();rebuild();};
 for(const key of ['forces','velocity','acceleration','trail','autopause'])$(key).onchange=render;
-function animate(now){if(playing){let next=Math.min(model.duration,t+Math.min(.1,Math.max(0,(now-last)/1000))*+$('speed').value);if($('autopause').checked){const mark=model.markers.find(e=>e.t>t+1e-8&&e.t<=next+1e-8);if(mark){next=mark.t;selectedEvent=mark;playing=false;}}t=next;if(t>=model.duration-1e-8)playing=false;render();}last=now;requestAnimationFrame(animate);}
-window.addEventListener('resize',render);document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;render();}});
+function animate(now){if(learningMode==='lesson'&&coursePlaying){const delta=Math.min(.1,Math.max(0,(now-last)/1000));setCourseTime(courseTime+delta);if(courseTime>=course.total-1e-8){coursePlaying=false;stopNarration();}render();}else if(playing){let next=Math.min(model.duration,t+Math.min(.1,Math.max(0,(now-last)/1000))*+$('speed').value);if($('autopause').checked){const mark=model.markers.find(e=>e.t>t+1e-8&&e.t<=next+1e-8);if(mark){next=mark.t;selectedEvent=mark;playing=false;}}t=next;if(t>=model.duration-1e-8)playing=false;render();}last=now;requestAnimationFrame(animate);}
+window.addEventListener('resize',render);document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;coursePlaying=false;stopNarration();render();}});
+// 教学播放器的时间与实际实验时间分开：可慢放、停留、回看同一状态。
+function activeLesson(){return learningMode==='lesson'&&course?course.steps[courseIndex]:null;}
+function lessonZoom(){const st=activeLesson();return st&&$('lesson-zoom').checked&&id!=='sport'?st.zoom:1;}
+function showForces(){return $('forces').checked||activeLesson()?.visual==='force';}
+function showVelocity(){return $('velocity').checked||activeLesson()?.visual==='component';}
+function mmss(sec){return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');}
+function stopNarration(){if('speechSynthesis' in window)speechSynthesis.cancel();spokenStep=-1;}
+function narrate(){if(!coursePlaying||!$('lesson-voice').checked||spokenStep===courseIndex)return;if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){$('voice-status').textContent='浏览器不支持语音朗读，字幕仍可正常播放。';return;}speechSynthesis.cancel();spokenStep=courseIndex;const st=course.steps[courseIndex],u=new SpeechSynthesisUtterance(st.caption);u.lang='zh-CN';u.rate=.95;const voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('zh'));if(voice)u.voice=voice;u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')$('voice-status').textContent='语音不可用或被浏览器限制，请继续阅读字幕。';};speechSynthesis.speak(u);}
+function rebuildCourse(){stopNarration();coursePlaying=false;course=Lessons.create(id,params,model);let offset=0;course.steps.forEach(x=>{x.offset=offset;offset+=x.seconds;});course.total=offset;courseTime=0;courseIndex=0;courseLocal=0;renderedStep=-1;renderedFormula=-1;$('lesson-steps').replaceChildren();course.steps.forEach((st,i)=>{const button=document.createElement('button');button.type='button';button.textContent=(i+1)+'. '+st.title;button.onclick=()=>goStep(i);$('lesson-steps').append(button);});if(learningMode==='lesson')setCourseTime(0);}
+function setCourseTime(value){courseTime=P.clamp(value,0,course.total);let index=course.steps.findLastIndex(st=>st.offset<=courseTime+1e-8);if(index<0)index=0;courseIndex=index;const st=course.steps[index];courseLocal=P.clamp(courseTime-st.offset,0,st.seconds);t=P.clamp(Lessons.sampleTime(st,courseLocal),0,model.duration);selectedEvent=null;}
+function goStep(index){coursePlaying=false;stopNarration();const st=course.steps[P.clamp(index,0,course.steps.length-1)];setCourseTime(st.offset);t=st.end;render();}
+function setLearningMode(mode,update=true){playing=false;coursePlaying=false;stopNarration();learningMode=mode;const lesson=mode==='lesson';$('mode-free').classList.toggle('active',!lesson);$('mode-free').setAttribute('aria-pressed',String(!lesson));$('mode-lesson').classList.toggle('active',lesson);$('mode-lesson').setAttribute('aria-pressed',String(lesson));$('mode-help').textContent=lesson?'跟随理论、实验和公式的讲解步骤；改变参数会从课程起点重新开始。':'自行调整实验条件，观察物理量变化。';$('free-controls').hidden=lesson;for(const key of ['lesson-top','lesson-visual','lesson-controls'])$(key).hidden=!lesson;$('scene-layout').classList.toggle('teaching',lesson);$('zoom-badge').hidden=true;if(lesson){setCourseTime(courseTime);renderedStep=-1;renderedFormula=-1;}if(update)render();}
+$('mode-free').onclick=()=>setLearningMode('free');$('mode-lesson').onclick=()=>setLearningMode('lesson');
+$('lesson-play').onclick=()=>{if(courseTime>=course.total-1e-8)setCourseTime(0);coursePlaying=!coursePlaying;last=performance.now();if(!coursePlaying)stopNarration();render();};
+$('lesson-prev').onclick=()=>goStep(courseIndex-1);$('lesson-next').onclick=()=>goStep(courseIndex+1);$('lesson-reset').onclick=()=>{coursePlaying=false;stopNarration();setCourseTime(0);render();};
+$('lesson-seek').oninput=()=>{coursePlaying=false;stopNarration();setCourseTime(+$('lesson-seek').value/1000*course.total);render();};
+$('lesson-zoom').onchange=render;$('lesson-voice').onchange=()=>{stopNarration();$('voice-status').textContent='';if($('lesson-voice').checked&&!('speechSynthesis' in window))$('voice-status').textContent='浏览器不支持中文语音，仍可查看字幕。';narrate();};
+function visualInfo(title,hint,rows){$('visual-title').textContent=title;$('visual-hint').textContent=hint;$('visual-values').replaceChildren();for(const [label,value] of rows){const line=document.createElement('div'),l=document.createElement('span'),v=document.createElement('strong');line.className='visual-value-row';l.textContent=label;v.textContent=value;line.append(l,v);$('visual-values').append(line);}}
+function dotBall(c,x,y,r=8){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle='#216dcc';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();}
+function drawLessonVisual(s,st){
+ const {c,w,h}=fit($('lesson-canvas'));c.fillStyle='#f7faff';c.fillRect(0,0,w,h);const fmt=(n,u='')=>format(n)+(u?' '+u:'');
+ if(st.visual==='velocity'){
+  const vertical=id==='fall'?-1:1,vy=a=>vertical*a.vy,points=Array.from({length:101},(_,i)=>model.state(model.duration*i/100)),min=Math.min(0,...points.map(vy)),max=Math.max(.01,...points.map(vy)),L=36,R=13,T=22,B=29,X=tt=>L+(w-L-R)*tt/model.duration,Y=v=>T+(h-T-B)*(max-v)/Math.max(max-min,.01);
+  for(let i=0;i<3;i++){const v=min+(max-min)*i/2;line(c,L,Y(v),w-R,Y(v),'#dfe9f2');text(c,format(v),2,Y(v)+3,'#6d849b',10);}
+  line(c,L,T,L,h-B,'#8aa0b6');line(c,L,Y(0),w-R,Y(0),'#8aa0b6');text(c,'v / m·s⁻¹',L,T-8);text(c,'t / s',w-R-27,h-7);
+  c.beginPath();c.moveTo(X(0),Y(0));for(let i=0;i<=80;i++){const tt=t*i/80;c.lineTo(X(tt),Y(vy(model.state(tt))));}c.lineTo(X(t),Y(0));c.closePath();c.fillStyle='#93c5fd88';c.fill();
+  c.beginPath();points.forEach((a,i)=>i?c.lineTo(X(a.t),Y(vy(a))):c.moveTo(X(a.t),Y(vy(a))));c.strokeStyle='#216dcc';c.lineWidth=2.2;c.stroke();line(c,X(t),T,X(t),h-B,'#7d97b1',1,[4,3]);dotBall(c,X(t),Y(vy(s)),4);
+  visualInfo('速度—时间图像','蓝色面积为有符号位移；'+(id==='fall'?'向下为正。':'竖直向上为正。'),[['当前速度',fmt(vy(s),'m/s')],['面积 / 位移',fmt(vertical*(s.y-model.state(0).y),'m')],['当前时刻',fmt(t,'s')]]);return;
+ }
+ if(st.visual==='force'){
+  const x=w*.45,y=h*.48,fs=s.forces||[],magnitudes=fs.map(f=>Math.hypot(f.x,f.y,f.z||0)),Fmax=Math.max(.01,...magnitudes),k=Math.min(w*.25,h*.30)/Fmax;
+  line(c,12,y,w-12,y,'#d9e5f0',1,[4,4]);line(c,x,13,x,h-13,'#d9e5f0',1,[4,4]);dotBall(c,x,y,14);
+  fs.forEach((f,i)=>arrow(c,x,y,f.x,-f.y,colors[f.name]||'#8a57ce',f.name,k,w,h,i===0?0:i*8));
+  if(id==='circle'&&!s.detached&&Number.isFinite(s.angle)){
+   const rx=-Math.sin(s.angle),ry=-Math.cos(s.angle);line(c,x-rx*38,y-ry*38,x+rx*75,y+ry*75,'#607e9c',1,[4,4]);text(c,'径向（向心）',P.clamp(x+rx*75-36,4,w-90),P.clamp(y+ry*75-5,15,h-15),'#55758e',10);
+  }
+  const rows=fs.map((f,i)=>[f.name,fmt(magnitudes[i],'N')]);rows.push(['合力大小',fmt(Math.hypot(fs.reduce((n,f)=>n+f.x,0),fs.reduce((n,f)=>n+f.y,0),fs.reduce((n,f)=>n+(f.z||0),0)),'N')]);
+  visualInfo('受力放大图','只绘制真实力，箭头按本时刻最大力统一缩放；不额外绘制向心力。',rows);return;
+ }
+ if(st.visual==='component'){
+  const x=w*.18,y=h*.50,k=Math.min(w*.52,h*.30)/Math.max(.1,Math.hypot(s.vx,s.vy)),ex=x+s.vx*k,ey=y-s.vy*k;
+  line(c,10,y,w-10,y,'#99afc4',1,[4,3]);line(c,x,10,x,h-10,'#99afc4',1,[4,3]);line(c,ex,y,ex,ey,'#acbfcf',1,[4,3]);line(c,x,ey,ex,ey,'#acbfcf',1,[4,3]);
+  arrow(c,x,y,s.vx,0,'#2563eb','vₓ',k,w,h);arrow(c,x,y,0,-s.vy,'#d58b23','vᵧ',k,w,h);arrow(c,x,y,s.vx,-s.vy,'#168b76','v',k,w,h);dotBall(c,x,y,6);
+  const rows=[['水平分量 vₓ',fmt(s.vx,'m/s')],['竖直分量 vᵧ',fmt(s.vy,'m/s')]];if(id==='sport')rows.push(['横向分量 v_z',fmt(s.vz,'m/s')]);
+  visualInfo('速度分解','箭头表示 x-y 平面投影；'+(id==='sport'?'第三方向分量见下方数据。':'水平、竖直分量相互垂直。'),rows);return;
+ }
+ if(st.visual==='segments'){
+  const div=model.divisions||[],equal=model.division==='time',max=equal?params.h:params.h,origin=30,span=h-53,x=w*.45;
+  line(c,x,origin,x,origin+span,'#a5bbcf',1,[4,4]);dotBall(c,x,origin,5);text(c,'起点',x+9,origin+3);
+  div.forEach((d,i)=>{const y=origin+span*(params.h-d.y)/Math.max(.1,max);dotBall(c,x,y,4);text(c,(i+1)+' 段',x+10,y+4,'#2e679c',10);});
+  dotBall(c,x,origin+span*(params.h-s.y)/Math.max(.1,max),7);
+  visualInfo(equal?'等时位置对比':'等距位置对比',equal?'分段时间相等，连续位移增大。':'连续位移相等，分段时间逐渐缩短。',[['分段数量',String(div.length)],['当前下落距离',fmt(params.h-s.y,'m')],['当前时刻',fmt(t,'s')]]);return;
+ }
+ if(st.visual==='energy'){
+  const initial=model.state(0),total=Math.max(.001,initial.kinetic+initial.potential,s.kinetic,s.potential),baseline=h-28,barH=h-58,bw=Math.min(42,w*.22);
+  [[s.kinetic,'动能','#1671c9'],[s.potential,'重力势能','#db8e27'],[s.kinetic+s.potential,'机械能','#668b76']].forEach(([val,label,col],i)=>{const x=w*(i+1)/4,y=barH*Math.max(0,val)/total;c.fillStyle=col;c.fillRect(x-bw/2,baseline-y,bw,y);text(c,label,x-19,baseline+15,'#52708c',10);text(c,format(val),x-16,Math.max(15,baseline-y-6),col,10);});line(c,14,baseline,w-14,baseline,'#9bb1c6');
+  visualInfo('机械能对比','以当前模型零势能面为基准；碰撞时机械能可减少。',[['动能',fmt(s.kinetic,'J')],['重力势能',fmt(s.potential,'J')],['机械能',fmt(s.kinetic+s.potential,'J')]]);return;
+ }
+ // 普通步骤用模型实况的速度、高度、时间作为辅助观察数据。
+ const values=[['速率',Math.hypot(s.vx,s.vy,s.vz||0),'m/s'],['高度',s.y,'m'],['经过时间',t,'s']];
+ values.forEach(([label,v,u],i)=>{const yy=30+i*(h-35)/3;text(c,label,15,yy,'#607c99',12);text(c,fmt(v,u),15,yy+25,'#1d5c9c',19);if(i<2)line(c,15,yy+37,w-15,yy+37,'#e2ebf3');});
+ visualInfo('当前物理状态','数据实时取自同一物理模型。',[]);
+}
+function renderCourse(s){
+ if(!course)return;const st=course.steps[courseIndex],zoom=lessonZoom();$('zoom-badge').textContent='画面放大 '+zoom.toFixed(1)+'×';$('zoom-badge').hidden=zoom<=1;$('lesson-scene-time').textContent='仿真时刻 '+format(t)+' s';
+ $('status').textContent=coursePlaying?'推演播放中':courseTime>=course.total-1e-8?'推演结束':'推演已暂停';$('snapshot-label').textContent='公式推演 · 仿真 '+format(t)+' s';$('snapshot-title').textContent=st.title;$('snapshot-formula').textContent=st.formula.at(-1);$('lesson-play').textContent=coursePlaying?'Ⅱ 暂停推演':'▶ 播放推演';$('lesson-prev').disabled=courseIndex===0;$('lesson-next').disabled=courseIndex===course.steps.length-1;$('lesson-seek').value=Math.round(courseTime/course.total*1000);$('lesson-elapsed').textContent=mmss(courseTime);$('lesson-total').textContent=mmss(course.total);$('lesson-progress-label').textContent='第 '+(courseIndex+1)+' / '+course.steps.length+' 步';
+ if(renderedStep!==courseIndex){renderedStep=courseIndex;renderedFormula=-1;$('lesson-chapter').textContent=course.title+' · 第 '+(courseIndex+1)+' 步';$('lesson-title').textContent=st.title;$('lesson-basis').textContent=st.basis;$('lesson-caption').textContent=st.caption;Array.from($('lesson-steps').children).forEach((b,i)=>b.classList.toggle('active',i===courseIndex));}
+ const revealed=coursePlaying?Math.min(st.formula.length,1+Math.floor(courseLocal/st.seconds*st.formula.length)):st.formula.length;
+ if(renderedFormula!==revealed){renderedFormula=revealed;$('lesson-formulas').replaceChildren();st.formula.forEach((formula,i)=>{const div=document.createElement('div');div.className='formula-line'+(i===revealed-1?' current':i>=revealed?' pending':'');div.textContent=i<revealed?formula:'下一行公式将在讲解中展示';$('lesson-formulas').append(div);});}
+ drawLessonVisual(s,st);narrate();
+}
 setExperiment('fall');requestAnimationFrame(animate);
