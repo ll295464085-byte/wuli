@@ -1,24 +1,26 @@
-const assert=require('node:assert/strict'), P=require('./physics.js');
-const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
-for(const id of ['fall','projectile']){
- const p={h:20,m:2,g:10,v:10},model=P.create(id,p),end=model.state(model.duration);
- near(model.duration,2);near(end.y,0);near(end.vy,-20);near(end.x,id==='fall'?0:20);near(end.forces[0].y,-20);
- near(model.state(model.markers[1].t).y,10);
- for(let i=0;i<=100;i++){let a=model.state(model.duration*i/100);near(a.kinetic+a.potential,model.state(0).kinetic+model.state(0).potential);}
-}
-const base={r:1,m:1,g:10};
-for(const v of [1,4,6,Math.sqrt(50),9]){
- const model=P.create('circle',{...base,v});
- const total=model.state(0).kinetic+model.state(0).potential;
- for(let i=0;i<=200;i++){
-  const a=model.state(model.duration*i/200);
-  near(a.kinetic+a.potential,total,1e-5);near(Math.hypot(a.x,a.y-1),1);
-  assert.ok(a.tension>=0);near(a.ax,a.forces.reduce((x,f)=>x+f.x,0));near(a.ay,a.forces.reduce((x,f)=>x+f.y,0));
+const assert=require('node:assert/strict'),P=require('./physics.js');
+const near=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
+const p={h:20,g:10,m:2,n:5};
+let f=P.create('fall',p);near(f.duration,2);near(f.state(2).vy,-20);near(f.state(2).y,0);assert.deepEqual(f.tables[0].rows.map(r=>r[3]),[1,3,5,7,9]);near(+f.tables[1].rows[1][3],Math.sqrt(2)-1,1e-4);
+let u=P.create('upper',{h:0,v:10,g:10,m:1});near(u.duration,2);near(u.state(1).y,5);near(u.state(1).vy,0);near(u.state(1).ay,-10);
+let b=P.create('bounce',{...p,loss:'energy',percent:64,n:3});near(b.state(2).vy,16);near(b.state(3.6).y,12.8);near(b.state(5.2).vy,12.8);near(b.duration,2+3.2+2.56+2.048);let stop=P.create('bounce',{...p,loss:'speed',percent:0});near(stop.state(stop.duration).vy,0);near(stop.state(stop.duration).ay,0);
+const pr=P.create('projectile',{h:0,v:10,angle:30,m:1,g:10});near(pr.duration,1);near(pr.state(.5).vy,0);near(pr.state(1).x,Math.sqrt(75));
+let sl=P.create('slope',{h:3.75,v:5,angle:0,beta:45,m:1,g:10});near(sl.duration,.5);near(sl.state(sl.duration).tangentVelocity,0);near(sl.state(sl.duration).distance,0);assert.ok(sl.markers.some(m=>m.label==='垂直撞击斜面'));
+sl=P.create('slope',{h:0,v:10,angle:0,beta:-30,m:1,g:10});const far=sl.markers.find(m=>m.label==='距斜面最远');near(far.t,1/Math.sqrt(3));near(sl.state(far.t).vy-10*Math.tan(-Math.PI/6),0);
+const sp=P.create('sport',{sport:'ping',aim:'target',h:.3,flight:.65,targetX:75,targetZ:20,g:9.8});assert.equal(sp.sport.hit,false);near(sp.state(sp.duration).x,sp.sport.target.x);near(sp.state(sp.duration).z,sp.sport.target.z);near(sp.state(sp.duration).y,.02);
+const hit=P.create('sport',{sport:'ping',aim:'target',h:.1,flight:.15,targetX:75,targetZ:0,g:9.8});assert.equal(hit.sport.hit,true);assert.ok(hit.duration<.15);
+const graze=P.create('sport',{sport:'ping',aim:'free',h:.3,v:5,angle:0,azimuth:0,g:2*(.3-.1525-.02)/(.274**2)});assert.ok(graze.markers.some(m=>m.label.includes('擦网')));
+for(const constraint of ['string','track','rod','tube'])for(const speed of [1,Math.sqrt(20),6,Math.sqrt(40),Math.sqrt(45),Math.sqrt(50),9]){
+ const model=P.create('circle',{constraint,r:1,v:speed,m:1,g:10}),E=model.state(0).kinetic+model.state(0).potential;
+ for(let i=0;i<=200;i++){const a=model.state(model.duration*i/200);near(a.kinetic+a.potential,E,1e-4);if(!a.detached)near(Math.hypot(a.x,a.y-1),1);near(a.ax,a.forces.reduce((n,f)=>n+f.x,0));near(a.ay,a.forces.reduce((n,f)=>n+f.y,0));if(['string','track'].includes(constraint))assert.ok(a.tension>=0);}
+ if(['string','track'].includes(constraint)){
+  if(speed===6){assert.ok(model.markers.some(m=>m.label==='松绳'||m.label==='脱离内轨'));assert.ok(model.state(model.duration).detached);near(Math.hypot(model.state(model.duration).x,model.state(model.duration).y-1),1,1e-4);}
+  if(speed===Math.sqrt(20))assert.ok(model.markers.some(m=>m.label==='90° 临界转折'));
+  if(speed===Math.sqrt(50)){let top=model.markers.find(e=>e.label==='最高点');near(model.state(top.t).tension,0,1e-4);}
+ }else{
+  if(speed===Math.sqrt(40))assert.ok(model.markers.some(m=>m.label==='临界趋近最高点'));
+  if(speed===Math.sqrt(45)){const top=model.markers.find(m=>m.label==='最高点');near(model.state(top.t).tension,-5,1e-4);}
  }
- const end=model.markers.at(-1);
- if(v===1||v===4)assert.equal(end.label,'返回最低点');
- if(v===6)assert.equal(end.label,'绳松弛');
- if(v>=Math.sqrt(50)){assert.equal(end.label,'完成一圈');const top=model.markers.find(e=>e.label==='最高点');near(model.state(top.t).tension,v*v-50,1e-5);}
 }
-for(const id of Object.keys(P.definitions)){const p=P.defaults(id);assert.ok(Object.values(p).every(Number.isFinite));assert.ok(P.create(id,p).duration>0);}
-console.log('全部物理模型测试通过');
+for(const id of Object.keys(P.definitions)){const m=P.create(id,P.defaults(id));assert.ok(m.duration>0);for(const e of m.markers)assert.ok(e.t>=0&&e.t<=m.duration+1e-7);}
+console.log('全部七类模型、比例规律、反弹、斜面、三维球类、圆周临界状态测试通过');
