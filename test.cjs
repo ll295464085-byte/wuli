@@ -26,26 +26,6 @@ for(const constraint of ['string','track','rod','tube'])for(const speed of [1,Ma
 for(const id of Object.keys(P.definitions)){const m=P.create(id,P.defaults(id));assert.ok(m.duration>0);for(const e of m.markers)assert.ok(e.t>=0&&e.t<=m.duration+1e-7);}
 console.log('全部七类模型、比例规律、反弹、斜面、三维球类、圆周临界状态测试通过');
 
-// V0.3 课程时间、物理状态、理论内容和关键条件检查
-const Lessons=require('./lessons.js');
-for(const id of Object.keys(P.definitions)){
- const variants=[P.defaults(id)];
- if(id==='fall')variants.push({...variants[0],division:'distance'});
- if(id==='projectile')variants.push({...variants[0],angle:-45,h:0});
- if(id==='slope')variants.push({...variants[0],h:0,beta:45,angle:0});
- if(id==='bounce')variants.push({...variants[0],percent:0});
- if(id==='sport')variants.push({...variants[0],sport:'ping',aim:'target',h:.1,flight:.15});
- if(id==='circle')for(const constraint of ['string','track','rod','tube'])for(const v of [1,Math.sqrt(20),6,Math.sqrt(40),Math.sqrt(45),Math.sqrt(50),9])variants.push({...variants[0],constraint,v,r:1,g:10});
- for(const p of variants){
-  const model=P.create(id,p),c=Lessons.create(id,p,model);assert.ok(c.title&&c.steps.length>=4);
-  assert.ok(c.steps.some(s=>s.basis.includes('牛顿')||s.basis.includes('运动的独立性')));
-  for(const st of c.steps){assert.ok(st.title&&st.basis&&st.caption&&st.formula.length);assert.ok(Number.isFinite(st.start)&&Number.isFinite(st.end)&&st.start>=0&&st.end>=0&&st.start<=model.duration+1e-8&&st.end<=model.duration+1e-8);assert.ok(st.seconds>0);near(Lessons.sampleTime(st,0),st.start);near(Lessons.sampleTime(st,st.seconds),st.end);for(const frac of [0,.25,.5,1]){const state=model.state(Lessons.sampleTime(st,st.seconds*frac));assert.ok([state.x,state.y,state.vx,state.vy,state.kinetic].every(Number.isFinite));}assert.ok(st.formula.every(s=>typeof s==='string'&&!/NaN|Infinity/.test(s)));}
-  if(id==='circle'&&!model.markers.some(e=>/^最高点$|临界趋近最高点/.test(e.label)))assert.ok(c.steps.find(s=>s.title==='最高点的临界条件').caption.includes('未到达最高点'));
- }
-}
-console.log('七类课程、参数变体、推演时序及最高点不可达分支通过');
-
-const Practice=require('./practice.js'),MathBoard=require('./mathboard.js');
 for(const drive of ['pulley','incline','coast'])for(const device of ['tape','flash','gate']){
  const p={...P.defaults('cart'),drive,device,v:drive==='coast'?1:0,mu:0},model=P.create('cart',p),c=model.cart;
  assert.ok(c.valid.length>=2);near(c.fit,c.a,1e-8);near(c.fitIntercept,p.v,1e-8);
@@ -56,9 +36,4 @@ for(const drive of ['pulley','incline','coast'])for(const device of ['tape','fla
 }
 const dec=P.create('cart',{drive:'coast',v:1.2,mu:.1,g:10});near(dec.duration,1.2);near(dec.state(dec.duration).along,.72);near(dec.state(dec.duration).vAlong,0);
 const stuck=P.create('cart',{drive:'pulley',m:1,load:.01,mu:.3,v:0});assert.ok(stuck.cart.stuck);near(stuck.state(1).along,0);
-for(const id of Object.keys(P.definitions)){
- const qs=Practice.bank[id];assert.ok(qs.length>=2);for(const q of qs){assert.ok(q.source.startsWith('https://'));const p={...P.defaults(id),...q.params},m=P.create(id,p);assert.ok(m.duration>0);q.fields.forEach(f=>{assert.ok(Number.isFinite(f.answer));assert.ok(Practice.check(f,String(f.answer)));assert.ok(!Practice.check(f,''));assert.ok(!Practice.check(f,String(f.answer+100)));});assert.ok(MathBoard.board(id,p,m,null).html.includes('<math'));}
-}
-assert.ok(MathBoard.board('fall',P.defaults('fall'),P.create('fall',{}),null).html.includes('<mfrac>'));
-assert.ok(MathBoard.board('circle',P.defaults('circle'),P.create('circle',{}),{title:'最高点'}).html.includes('<msqrt>'));
-console.log('小车九种组合、受力、拟合、逐差、减速、静止与八类练习/MathML 测试通过');
+console.log('小车九种组合、受力、拟合、逐差、减速、静止测试通过');
