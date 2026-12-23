@@ -16,3 +16,9 @@ assert.equal(els['exp-title'].textContent,'自由落体');els.play.onclick();for
 let count=0;
 for(const id of Object.keys(sandbox.Physics.definitions)){vm.runInContext('setExperiment('+JSON.stringify(id)+')',sandbox);for(const o of els.variant.children){els.variant.value=o.value;els.variant.onchange();count++;assert.ok(els.conditions.children.length>0);for(const fraction of [0,2500,5000,7500,10000]){els.seek.value=String(fraction);els.seek.oninput();for(const key of ['kinetic','potential','total'])assert.ok(!/NaN|Infinity/.test(els[key].textContent)&&els[key].textContent.endsWith(' J'));}for(const key of ['forces','velocity','acceleration','trail']){els[key].checked=!els[key].checked;els[key].onchange();}}}
 console.log('仿真界面测试：八类实验、'+count+' 种模型、播放、暂停、逐帧、进度拖动、四个图层及能量显示通过。');
+const crypto=require('node:crypto');
+for(const asset of ['style.css','physics.js','app.js']){
+ const hash=crypto.createHash('sha256').update(fs.readFileSync(asset)).digest('hex').slice(0,12);
+ assert.ok(html.includes(asset+'?v='+hash),'资源版本号须与文件内容一致: '+asset);
+}
+console.log('通过静态资源版本签名检查，避免新 HTML 与旧缓存脚本混用。');
